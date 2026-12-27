@@ -1,12 +1,16 @@
 {
   "name": "@tikora/network-gateway-agent",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Read-only local network discovery agent for Tikora Network",
-  "engines": { "node": ">=20" },
+  "description": "Read-only Tikora Network gateway agent with explicit Ed25519 pairing and opt-in host telemetry",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "pair": "node src/pair.mjs",
+    "sync": "node src/sync.mjs"
   }
 }

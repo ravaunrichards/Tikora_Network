@@ -28,7 +28,7 @@ export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
 export function getCapabilities(platform = process.platform) {
   const linuxCountersAvailable = platform === "linux";
   return {
-    agentVersion: "0.1.1",
+    agentVersion: "0.2.0",
     operatingSystem: platform,
     discovery: [
       "local-network-interfaces",

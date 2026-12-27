@@ -51,3 +51,41 @@ npm start
 Open Tikora Network, choose **Gateway & integrations**, then choose **Connect this computer**. Your browser connects only to `http://127.0.0.1:47831` and requests the read-only health, capability, interface and telemetry endpoints. Modern browsers can ask for Loopback network permission on the first connection; allow it for the Tikora Network site. If it was previously blocked, re-enable Loopback network access in that site's browser permissions and reconnect. The portal does not send your TIKORA access token or Supabase key to the agent and keeps the returned details in page memory only.
 
 This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Remote hardware management remains unavailable until a separately secured gateway control plane and supported hardware adapters are implemented and tested.
+
+
+## Secure cloud pairing (read-only gateway)
+
+This optional gateway identity flow is separate from the loopback browser connector. It pairs the agent to a TIKORA Network workspace using a one-time 256-bit code and an Ed25519 key pair. The gateway service stores the public key and fingerprint; the private key remains on this computer in an owner-only file under `~/.config/tikora-network/gateway-identity.json` (mode 0600, parent directory mode 0700). Do not copy that identity file to another device or share it.
+
+### Before pairing
+
+1. In the signed-in TIKORA Network workspace, request a one-time gateway pairing code.
+2. On the computer that will run the gateway agent, configure the **public** Supabase publishable/anon key and the deployed gateway Edge Function URL:
+
+```sh
+export TIKORA_NETWORK_PUBLISHABLE_KEY='your-public-supabase-publishable-key'
+export TIKORA_NETWORK_GATEWAY_URL='https://YOUR_PROJECT.supabase.co/functions/v1/tikora-network-gateway'
+```
+
+3. Run the pairing command and paste the one-time code when prompted:
+
+```sh
+npm run pair
+```
+
+The CLI sends the one-time code and public key to the server, signs the server challenge with the private Ed25519 key, and stores the identity only after the server confirms the gateway is active. The code is single-use and expires after five minutes. The CLI never accepts a Supabase service-role or secret key.
+
+### Explicit host telemetry sync
+
+Cloud sync is off by default. To send a one-time heartbeat and host telemetry snapshot:
+
+```sh
+export TIKORA_NETWORK_CLOUD_SYNC=true
+npm run sync
+```
+
+Each request is signed with the paired Ed25519 identity, a timestamp and a fresh UUID nonce. The server rejects expired timestamps, invalid signatures, revoked gateways and replayed nonces. Only this computer's host telemetry is sent; the agent still has no LAN scan, packet capture, modem/router access or configuration-write capability.
+
+### Current hardware boundary
+
+The paired gateway foundation records gateway identity, heartbeat, host telemetry and a server-managed device inventory. It does not yet discover all clients behind a router or expose WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS or routing mutations. Real router adapters and configuration-job preview/approval/rollback remain separate release gates.
