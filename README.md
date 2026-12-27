@@ -14,7 +14,7 @@ Current verified delivery includes:
 - Local Node.js agent with loopback-only read-only endpoints for host interface inventory and supported host telemetry.
 - An opt-in standalone portal connection to the local agent on the same computer as the browser. The portal sends no TIKORA token or Supabase key to the local agent and does not upload the returned host data.
 
-The source now includes one-time Ed25519 gateway enrollment, replay-resistant signed heartbeat/host-telemetry ingestion, and a five-minute pairing-code flow in the TIKORA Gateway page. Production pairing remains gated until migration 224 (the pairing-session and nonce tables) is confirmed applied to the live Supabase project. The separately proposed workspace telemetry-read API/UI enhancement is in TIKORA PR #638 and is not part of the deployed release yet. The local agent does not discover arbitrary LAN clients, report router WAN throughput, or change network settings. The standalone dashboard's overview metrics and topology remain clearly labeled presentation placeholders until a real gateway and telemetry pipeline are enrolled. Router discovery, device inventory ingestion, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management and backups are not implemented.
+The source now includes one-time Ed25519 gateway enrollment, replay-resistant signed heartbeat/host-telemetry ingestion, and a five-minute pairing-code flow in the TIKORA Gateway page. Production pairing remains gated until migration 224 (the pairing-session and nonce tables) is confirmed applied to the live Supabase project. The workspace telemetry-read API/UI enhancement was merged into TIKORA source in PR #638; its production deployment and authenticated browser verification are still pending. The local agent does not discover arbitrary LAN clients, report router WAN throughput, or change network settings. The standalone dashboard's overview metrics and topology remain clearly labeled presentation placeholders until a real gateway and telemetry pipeline are enrolled. Router discovery, device inventory ingestion, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management and backups are not implemented.
 
 ## Modules
 
@@ -76,7 +76,8 @@ The standalone portal's local-agent connector is separate from SSO. It connects 
 - [x] Opt-in Ed25519 pairing CLI, signed heartbeat/host telemetry client, and replay-protected gateway Edge Function source implemented.
 - [x] TIKORA Gateway page source includes five-minute one-use pairing code, registered gateway inventory and agent CLI guidance.
 - [ ] Pairing session/nonce migration 224 applied and verified in production; the current live project has only the earlier workspace foundation migration.
-- [ ] Workspace telemetry-read endpoint and dashboard panel in PR #638 pass CI and are merged/deployed.
+- [x] Workspace telemetry-read endpoint and dashboard panel in PR #638 merged after CI, Android and browser checks passed.
+- [ ] Workspace telemetry-read endpoint and dashboard panel deployed to production and verified with a paired gateway.
 - [x] TIKORA Android delivery passed on source commit `ea818b09a87913b5fdb0969b04e268859d5b0071`.
 - [ ] Latest standalone portal source commit confirmed live on Render. The Render service still reports an older deployed commit and is not starting a new deploy after Git pushes, despite auto-deploy being enabled.
 - [ ] Latest TIKORA frontend source commit confirmed live on Render.
