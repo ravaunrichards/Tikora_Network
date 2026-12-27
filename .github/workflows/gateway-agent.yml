@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - "gateway-agent/**"
+      - "tests/**"
+      - "index.html"
       - ".github/workflows/gateway-agent.yml"
   pull_request:
     paths:
       - "gateway-agent/**"
+      - "tests/**"
+      - "index.html"
       - ".github/workflows/gateway-agent.yml"
 
 permissions:
@@ -29,6 +33,8 @@ jobs:
           node-version: 22
       - name: Run gateway agent tests
         run: npm test
+      - name: Run standalone portal tests
+        run: node --test ../tests/*.test.mjs
       - name: Verify agent starts and serves health
         run: |
           node src/server.mjs > /tmp/tikora-network-agent.log 2>&1 &
