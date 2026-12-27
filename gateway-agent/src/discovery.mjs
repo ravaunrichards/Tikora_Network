@@ -1,6 +1,6 @@
 import os from "node:os";
 
-const PRIVATE_IPV4 = /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/;
+function isPrivateIPv4(address) {\n  const octets = address.split(".").map(Number);\n  if (octets.length !== 4 || octets.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false;\n  return octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31);\n}
 
 export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
   const rows = [];
@@ -14,7 +14,7 @@ export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
         netmask: item.netmask,
         mac: item.mac && item.mac !== "00:00:00:00:00:00" ? item.mac : null,
         cidr: item.cidr ?? null,
-        scope: item.internal ? "loopback" : (item.family === "IPv4" && PRIVATE_IPV4.test(item.address) ? "private" : "external-or-unknown")
+        scope: item.internal ? "loopback" : (item.family === "IPv4" && isPrivateIPv4(item.address) ? "private" : "external-or-unknown")
       });
     }
   }
