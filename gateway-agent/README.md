@@ -26,7 +26,7 @@ Optional port override: `TIKORA_NETWORK_AGENT_PORT=47832 npm start`
 - `GET /api/v1/interfaces`
 - `GET /api/v1/telemetry`
 
-The interface response contains operating-system interface names, IP addresses, netmasks, CIDR values, MAC addresses when available, and a basic address-scope classification. The telemetry endpoint reports host uptime, load averages, memory totals and (on Linux) cumulative per-interface byte, packet, error and drop counters from `/proc/net/dev`.
+The interface response contains operating-system interface names, IP addresses, netmasks, CIDR values, MAC addresses when available, and a basic address-scope classification. The telemetry endpoint reports host uptime, load averages, memory totals and (on Linux) cumulative per-interface byte, packet, error and drop counters from `/proc/net/dev`. After two valid samples, it estimates receive/transmit bytes per second from counter deltas; the first sample and counter resets return a null rate.
 
 ## Security boundary
 
