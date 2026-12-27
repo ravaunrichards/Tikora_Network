@@ -14,7 +14,7 @@ test('premium dashboard exposes the core wired and wireless workspaces', () => {
 });
 
 test('standalone portal accepts only a verified TIKORA opener and session', () => {
-  assert.match(html, /https:\/\/tikora-main\.onrender\.com/);
+  assert.match(html, /https:\/\/tikora-frontend-v2-tgs5\.onrender\.com/);
   assert.match(html, /event\.source !== window\.opener/);
   assert.match(html, /TIKORA_NETWORK_SESSION_V1/);
   assert.match(html, /TIKORA_NETWORK_SESSION_ACK_V1/);
