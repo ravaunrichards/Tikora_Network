@@ -31,6 +31,14 @@
 - POST /api/v1/network-jobs/:id/confirm
 - GET /api/v1/audit-events
 
+## TIKORA single-sign-on handoff
+
+- The integrated TIKORA route receives the active `Session` from the main app and uses the central sign-in gate; it does not create an independent auth client or account table.
+- The **Open standalone** action opens the GitHub Pages origin and waits for `TIKORA_NETWORK_READY_V1` from that exact popup window.
+- The parent sends `TIKORA_NETWORK_SESSION_V1` only to the pinned standalone origin, with the current access token, expiry, existing Supabase URL and publishable key. No token is placed in a query string.
+- The standalone page accepts messages only from the verified TIKORA production origin (and explicit local development origins), checks `event.source === window.opener`, validates expiry and Supabase host, and calls `/auth/v1/user` to verify the session.
+- The access token is held in page memory only. The portal acknowledges the authenticated user ID to the exact opener. It does not persist credentials or create a second sign-in system.
+
 ## TIKORA integration
 
 - Mount as a full-page TIKORA feature route, not an iframe-sized mini panel.
