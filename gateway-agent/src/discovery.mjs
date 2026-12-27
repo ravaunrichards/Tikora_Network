@@ -1,6 +1,10 @@
 import os from "node:os";
 
-function isPrivateIPv4(address) {\n  const octets = address.split(".").map(Number);\n  if (octets.length !== 4 || octets.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false;\n  return octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31);\n}
+function isPrivateIPv4(address) {
+  const octets = address.split(".").map(Number);
+  if (octets.length !== 4 || octets.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false;
+  return octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31);
+}
 
 export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
   const rows = [];
