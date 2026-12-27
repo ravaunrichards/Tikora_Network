@@ -94,6 +94,6 @@ test('workspace and inventory views safely render API records as text', () => {
   assert.match(renderer, /\.textContent = String/);
   assert.match(renderer, /container\.appendChild\(row\)/);
   assert.doesNotMatch(renderer, /innerHTML/);
-  assert.match(html, /No gateway has been enrolled yet/);
+  assert.match(html, /No enrolled gateways/);
   assert.match(html, /server-managed/);
 });
