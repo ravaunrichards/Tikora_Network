@@ -26,12 +26,14 @@ Open `index.html` in a modern browser. No build step or third-party runtime depe
 
 ## Deployment
 
-GitHub Pages (free static hosting):
+Primary standalone deployment:
+- Live site: https://tikora-network.onrender.com
+- Render service: `tikora-network` (static site, free plan)
 - Repository: `ravaunrichards/Tikora_Network`
 - Branch: `main`
-- Workflow: `.github/workflows/pages.yml`
-- Output directory: `dist`
-- One-time owner action: open Settings → Pages and select **GitHub Actions** as the build and deployment source. The workflow then deploys automatically on pushes to `main`.
+- Automatic deployment: enabled for commits to `main`
+
+GitHub Pages remains an optional fallback workflow in `.github/workflows/pages.yml`; it is not required for the Render deployment.
 
 ## Shared TIKORA sign-in
 
@@ -50,7 +52,7 @@ Open the standalone portal using **Open standalone** from the signed-in TIKORA N
 
 1. Repository and dashboard foundation.
 2. Shared TIKORA identity and secure API contract.
-3. Gateway agent and device discovery.
+3. Gateway agent and device discovery — read-only local interface discovery is now scaffolded in `gateway-agent/`; CI validation is running.
 4. Read-only telemetry and diagnostics.
 5. Controlled configuration operations.
 6. Wireless and Ethernet integrations.
