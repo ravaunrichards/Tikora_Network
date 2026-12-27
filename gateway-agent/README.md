@@ -37,3 +37,17 @@ The interface response contains operating-system interface names, IP addresses, 
 - Does not scan other devices, capture packets, change routes, enable hotspots, modify firewall rules, or write network configuration.
 
 This is a discovery foundation, not a router control plane. Device discovery, telemetry, pairing and configuration adapters remain separate gated phases. Any future write operation must include a validated preview, explicit user confirmation, idempotency protection, audit logging and a rollback strategy.
+
+## Connect the local read-only agent to the portal
+
+Run the agent on the **same computer that is running the browser**:
+
+```sh
+cd gateway-agent
+npm test
+npm start
+```
+
+Open Tikora Network, choose **Gateway & integrations**, then choose **Connect this computer**. Your browser connects only to `http://127.0.0.1:47831` and requests the read-only health, capability, interface and telemetry endpoints. Depending on browser policy, you may need to allow local-network access. The portal does not send your TIKORA access token or Supabase key to the agent and keeps the returned details in page memory only.
+
+This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Remote hardware management remains unavailable until a separately secured gateway control plane and supported hardware adapters are implemented and tested.

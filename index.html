@@ -36,7 +36,7 @@
  <div class="sidebar-foot"><div class="status"><span class="dot" id="networkSessionDot"></span><span id="networkSessionStatus">TIKORA session not linked</span></div><small id="networkSessionDetail">Open this portal from your signed-in TIKORA workspace to share your existing session securely.</small></div>
 </aside>
 <main class="main">
-<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" id="menuBtn">☰</button><div class="crumb">Workspace / <b id="crumb">Overview</b></div></div><div class="top-actions"><div class="status"><span class="dot"></span> Interface ready</div><button class="btn" id="refreshBtn">↻ Refresh</button><button class="btn primary" id="connectBtn">＋ Connect gateway</button></div></header>
+<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" id="menuBtn">☰</button><div class="crumb">Workspace / <b id="crumb">Overview</b></div></div><div class="top-actions"><div class="status"><span class="dot"></span> Interface ready</div><button class="btn" id="refreshBtn">↻ Refresh</button><button class="btn primary" id="connectBtn">＋ Connect local agent</button></div></header>
 <div class="content">
 <section class="page active" id="page-overview">
  <div class="heading"><div><div class="eyebrow">Unified network intelligence</div><h1>Network overview</h1><p>Your wired and wireless environment, in one command center.</p></div><div class="range"><button class="selected">Live</button><button>24H</button><button>7D</button></div></div>
@@ -113,7 +113,33 @@
  <article class="card feature"><span class="metric-icon">◈</span><h3>Configuration sandbox</h3><p>Validate proposed addressing, routes, VLANs and firewall policies before deployment.</p><button class="btn" data-action="planned">Open sandbox</button></article>
  <article class="card feature"><span class="metric-icon">▣</span><h3>Scenario testing</h3><p>Simulate link failure, WAN failover, segmentation and capacity scenarios.</p><button class="btn" data-action="planned">Run scenario</button></article>
  </div></section>
-<section class="page" id="page-integrations"><div class="heading"><div><div class="eyebrow">Hardware bridge</div><h1>Gateway & integrations</h1><p>Pair a trusted local gateway agent to manage compatible network hardware.</p></div></div><div class="notice">The local agent is the secure bridge between this cloud dashboard and your device's network interfaces. Pairing must be initiated by you on a device you control.</div><div class="card"><div class="card-head"><div><h2>Gateway pairing</h2><p>Agent status: not installed / not paired</p></div><span class="pill warn">Not connected</span></div><div class="card-body"><h3 style="font-size:14px">How real network control will work</h3><ol style="color:var(--muted);font-size:12px;line-height:2"><li>Install the signed Tikora Network Gateway Agent on a supported Linux, Windows or Android host.</li><li>Authorize the agent using a short-lived pairing code from your signed-in account.</li><li>Review the detected interfaces and grant only the capabilities you want enabled.</li><li>All changes are validated, logged and confirmed before applying to live hardware.</li></ol><button class="btn primary" data-action="planned">Agent installation guide (in development)</button></div></div></section>
+<section class="page" id="page-integrations">
+ <div class="heading"><div><div class="eyebrow">Local agent & hardware bridge</div><h1>Gateway & integrations</h1><p>Inspect this computer safely, then connect compatible network hardware in a later release.</p></div></div>
+ <div class="notice">The local connection below reads interface inventory and host telemetry from the computer running this browser. It does not connect to your modem or router, scan other LAN devices, or change network settings.</div>
+ <div class="card" id="localAgentCard">
+  <div class="card-head"><div><h2>Read-only local device agent</h2><p>Connect to the Node.js agent on this same computer.</p></div><span class="pill warn" id="localAgentStatus">Not connected</span></div>
+  <div class="card-body">
+   <p style="color:var(--muted);font-size:12px">Install Node.js 20 or newer, start the Tikora Network Gateway Agent on this computer, then choose Connect. Your TIKORA access token and publishable key are never sent to the local agent. Browser local-network permission may be required.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+    <button class="btn primary" id="connectLocalAgentBtn" type="button">Connect this computer</button>
+    <button class="btn" id="refreshLocalAgentBtn" type="button" disabled>Refresh local telemetry</button>
+    <button class="btn" id="disconnectLocalAgentBtn" type="button" disabled>Disconnect</button>
+   </div>
+   <div class="empty" id="localAgentMessage" role="status" aria-live="polite">No local agent connection has been requested.</div>
+   <div id="localAgentDetails" hidden style="margin-top:15px">
+    <div class="grid metrics">
+     <article class="card metric"><div class="metric-top">Agent version <span class="metric-icon">◈</span></div><div class="metric-value" id="localAgentVersion">—</div><div class="metric-foot">Read-only agent</div></article>
+     <article class="card metric"><div class="metric-top">Computer <span class="metric-icon">▣</span></div><div class="metric-value" id="localAgentHost">—</div><div class="metric-foot" id="localAgentPlatform">Operating system unavailable</div></article>
+     <article class="card metric"><div class="metric-top">Uptime <span class="metric-icon">◷</span></div><div class="metric-value" id="localAgentUptime">—</div><div class="metric-foot">This computer only</div></article>
+     <article class="card metric"><div class="metric-top">Memory used <span class="metric-icon">▤</span></div><div class="metric-value" id="localAgentMemory">—</div><div class="metric-foot" id="localAgentMemoryDetail">Host telemetry</div></article>
+    </div>
+    <article class="card" style="margin-top:14px"><div class="card-head"><div><h2>Local network interfaces</h2><p id="localAgentInterfaceCount">—</p></div></div><div class="card-body health-list" id="localAgentInterfaces"></div></article>
+    <article class="card" style="margin-top:14px"><div class="card-head"><div><h2>Local host traffic counters</h2><p>Operating-system counters, not WAN or router throughput</p></div></div><div class="card-body" id="localAgentTelemetry"></div></article>
+   </div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:16px"><div class="card-head"><div><h2>Router, modem & access-point management</h2><p>Cloud gateway pairing is not yet enabled.</p></div><span class="pill warn">Not available</span></div><div class="card-body"><p style="color:var(--muted);font-size:12px">Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway, workspace permissions, supported hardware adapters, audit logging and rollback validation. No router credentials are collected and no hardware changes are available in this release.</p></div></div>
+</section>
 <section class="page" id="page-settings"><div class="heading"><div><div class="eyebrow">Workspace administration</div><h1>Settings</h1><p>Manage workspace preferences and the shared TIKORA identity connection.</p></div></div><div class="grid feature-grid">
  <article class="card feature"><span class="metric-icon">◉</span><h3>Account & SSO</h3><p>Uses the existing TIKORA Supabase identity and short-lived shared session when opened from TIKORA.</p><span class="pill">Shared SSO enabled</span></article>
  <article class="card feature"><span class="metric-icon">⚙</span><h3>Workspace preferences</h3><p>Units, timezone, alerts, device naming and dashboard preferences.</p><button class="btn" data-action="planned">Preferences</button></article>
@@ -132,6 +158,186 @@ function setSharedSessionStatus(title, detail, connected=false) {
   const dot = document.getElementById('networkSessionDot');
   if (dot) dot.style.background = connected ? '#53d6a0' : '#f1bd69';
 }
+
+const LOCAL_AGENT_BASE = 'http://127.0.0.1:47831';
+const LOCAL_AGENT_ROUTES = new Set(['/health', '/api/v1/capabilities', '/api/v1/interfaces', '/api/v1/telemetry']);
+let localAgentSnapshot = null;
+let localAgentBusy = false;
+
+function setLocalAgentStatus(label, message, connected=false) {
+  const status = document.getElementById('localAgentStatus');
+  const detail = document.getElementById('localAgentMessage');
+  const connect = document.getElementById('connectLocalAgentBtn');
+  const refresh = document.getElementById('refreshLocalAgentBtn');
+  const disconnect = document.getElementById('disconnectLocalAgentBtn');
+  if (status) {
+    status.textContent = label;
+    status.className = connected ? 'pill' : 'pill warn';
+  }
+  if (detail) detail.textContent = message;
+  if (refresh) refresh.disabled = !connected || localAgentBusy;
+  if (disconnect) disconnect.disabled = !connected || localAgentBusy;
+  if (connect) connect.disabled = localAgentBusy;
+}
+
+async function requestLocalAgentJSON(route) {
+  if (!LOCAL_AGENT_ROUTES.has(route)) throw new Error('Unsupported local agent endpoint.');
+  const response = await fetch(LOCAL_AGENT_BASE + route, {
+    method: 'GET',
+    mode: 'cors',
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(5000) : undefined
+  });
+  if (!response.ok) throw new Error('Local agent request failed with HTTP ' + response.status + '.');
+  const payload = await response.json();
+  if (!payload || typeof payload !== 'object') throw new Error('Local agent returned an invalid response.');
+  return payload;
+}
+
+function formatLocalBytes(value) {
+  if (!Number.isFinite(value) || value < 0) return 'Unavailable';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let amount = value;
+  let unit = 0;
+  while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit++; }
+  return amount.toFixed(unit === 0 ? 0 : 1) + ' ' + units[unit];
+}
+
+function formatLocalDuration(value) {
+  if (!Number.isFinite(value) || value < 0) return 'Unavailable';
+  const seconds = Math.floor(value);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return (days ? days + 'd ' : '') + hours + 'h ' + minutes + 'm';
+}
+
+function renderLocalAgentSnapshot(snapshot) {
+  const host = snapshot.telemetry.host || {};
+  const totalMemory = Number(host.totalMemoryBytes);
+  const usedMemory = Number(host.usedMemoryBytes);
+  const memoryPercent = totalMemory > 0 && Number.isFinite(usedMemory)
+    ? Math.max(0, Math.min(100, Math.round(usedMemory / totalMemory * 100)))
+    : null;
+  document.getElementById('localAgentVersion').textContent = snapshot.capabilities.agentVersion || 'Unknown';
+  document.getElementById('localAgentHost').textContent = snapshot.interfaces.hostname || 'This computer';
+  document.getElementById('localAgentPlatform').textContent = [host.platform, host.architecture].filter(Boolean).join(' · ') || 'Platform unavailable';
+  document.getElementById('localAgentUptime').textContent = formatLocalDuration(Number(host.uptimeSeconds));
+  document.getElementById('localAgentMemory').textContent = memoryPercent === null ? 'Unavailable' : memoryPercent + '%';
+  document.getElementById('localAgentMemoryDetail').textContent = totalMemory > 0 ? formatLocalBytes(usedMemory) + ' of ' + formatLocalBytes(totalMemory) : 'Host memory unavailable';
+
+  const interfaces = Array.isArray(snapshot.interfaces.interfaces) ? snapshot.interfaces.interfaces : [];
+  document.getElementById('localAgentInterfaceCount').textContent = interfaces.length + ' interface record(s) on this computer';
+  const list = document.getElementById('localAgentInterfaces');
+  list.replaceChildren();
+  if (interfaces.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = 'The operating system did not report any network interfaces.';
+    list.appendChild(empty);
+  } else {
+    for (const item of interfaces) {
+      const row = document.createElement('div');
+      row.className = 'health-row';
+      const left = document.createElement('div');
+      left.className = 'health-name';
+      const icon = document.createElement('span');
+      icon.className = 'health-icon';
+      icon.textContent = '⌁';
+      const description = document.createElement('div');
+      const name = document.createElement('b');
+      name.textContent = String(item.name || 'Unknown interface') + ' · ' + String(item.family || 'Unknown');
+      const address = document.createElement('small');
+      address.textContent = String(item.address || 'No address') + ' · ' + String(item.scope || 'scope unknown');
+      description.append(name, address);
+      left.append(icon, description);
+      const scope = document.createElement('span');
+      scope.className = 'pill' + (item.internal ? ' warn' : '');
+      scope.textContent = item.internal ? 'Loopback' : 'Host interface';
+      row.append(left, scope);
+      list.appendChild(row);
+    }
+  }
+
+  const counterRows = snapshot.telemetry.network && Array.isArray(snapshot.telemetry.network.interfaces)
+    ? snapshot.telemetry.network.interfaces : [];
+  const telemetry = document.getElementById('localAgentTelemetry');
+  telemetry.replaceChildren();
+  if (!snapshot.telemetry.network?.available || counterRows.length === 0) {
+    const note = document.createElement('p');
+    note.className = 'empty';
+    note.textContent = snapshot.telemetry.network?.note || 'Per-interface counters are unavailable on this operating system.';
+    telemetry.appendChild(note);
+  } else {
+    for (const item of counterRows) {
+      const row = document.createElement('p');
+      row.style.margin = '0 0 8px';
+      row.style.color = 'var(--muted)';
+      const rx = Number.isFinite(item.receiveBytesPerSecond) ? formatLocalBytes(item.receiveBytesPerSecond) + '/s' : 'sampling';
+      const tx = Number.isFinite(item.transmitBytesPerSecond) ? formatLocalBytes(item.transmitBytesPerSecond) + '/s' : 'sampling';
+      row.textContent = String(item.name || 'Interface') + ' · RX ' + formatLocalBytes(item.receiveBytes) + ' (' + rx + ') · TX ' + formatLocalBytes(item.transmitBytes) + ' (' + tx + ')';
+      telemetry.appendChild(row);
+    }
+    const foot = document.createElement('small');
+    foot.style.color = 'var(--muted)';
+    foot.textContent = 'These are counters for the host computer and may include all of its network traffic. They are not a measurement of your router WAN link.';
+    telemetry.appendChild(foot);
+  }
+  document.getElementById('localAgentDetails').hidden = false;
+}
+
+async function connectLocalAgent() {
+  if (localAgentBusy) return;
+  localAgentBusy = true;
+  setLocalAgentStatus('Connecting…', 'Requesting read-only access to the agent on this computer.');
+  try {
+    const [health, capabilities, interfaces, telemetry] = await Promise.all([
+      requestLocalAgentJSON('/health'),
+      requestLocalAgentJSON('/api/v1/capabilities'),
+      requestLocalAgentJSON('/api/v1/interfaces'),
+      requestLocalAgentJSON('/api/v1/telemetry')
+    ]);
+    if (health.status !== 'ok' || health.service !== 'tikora-network-gateway-agent' || health.mode !== 'read-only') {
+      throw new Error('The endpoint did not identify itself as the Tikora read-only agent.');
+    }
+    if (capabilities.writeAccess !== false || !Array.isArray(capabilities.operations) || capabilities.operations.length !== 0) {
+      throw new Error('The agent did not satisfy the required read-only capability checks.');
+    }
+    if (!Array.isArray(interfaces.interfaces) || !telemetry.host || !telemetry.network) {
+      throw new Error('The agent response is incomplete.');
+    }
+    localAgentSnapshot = { capabilities, interfaces, telemetry };
+    renderLocalAgentSnapshot(localAgentSnapshot);
+    setLocalAgentStatus('Local agent connected', 'Read-only local computer telemetry is available. No router or LAN device has been paired.', true);
+  } catch (error) {
+    localAgentSnapshot = null;
+    document.getElementById('localAgentDetails').hidden = true;
+    const message = error && error.name === 'TimeoutError'
+      ? 'The local agent timed out. Start it on this computer and allow the browser to access the local network.'
+      : 'Unable to reach and verify the read-only agent. Start it on this computer at 127.0.0.1:47831 and allow browser local-network access. No credentials were sent.';
+    setLocalAgentStatus('Not connected', message, false);
+  } finally {
+    localAgentBusy = false;
+    setLocalAgentStatus(localAgentSnapshot ? 'Local agent connected' : 'Not connected',
+      localAgentSnapshot ? 'Read-only local computer telemetry is available. No router or LAN device has been paired.' :
+      document.getElementById('localAgentMessage').textContent,
+      Boolean(localAgentSnapshot));
+  }
+}
+
+function disconnectLocalAgent() {
+  localAgentSnapshot = null;
+  document.getElementById('localAgentDetails').hidden = true;
+  document.getElementById('localAgentInterfaces').replaceChildren();
+  document.getElementById('localAgentTelemetry').replaceChildren();
+  setLocalAgentStatus('Disconnected', 'Local agent data cleared from this page. No browser storage or cloud upload was used.');
+}
+
+document.getElementById('connectLocalAgentBtn').addEventListener('click', connectLocalAgent);
+document.getElementById('refreshLocalAgentBtn').addEventListener('click', connectLocalAgent);
+document.getElementById('disconnectLocalAgentBtn').addEventListener('click', disconnectLocalAgent);
 window.addEventListener('message', async event => {
   if (!trustedTikoraOrigins.has(event.origin) || event.source !== window.opener) return;
   const message = event.data;

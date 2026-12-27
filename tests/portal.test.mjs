@@ -28,3 +28,37 @@ test('dashboard is explicit about the hardware gateway boundary', () => {
   assert.match(html, /gateway agent/);
   assert.match(html, /No live network configuration has been changed/);
 });
+
+
+test('local agent connection is explicit, pinned to loopback, GET-only and credential-free', () => {
+  assert.match(html, /id="connectLocalAgentBtn"/);
+  assert.match(html, /const LOCAL_AGENT_BASE = 'http:\/\/127\.0\.0\.1:47831';/);
+  assert.match(html, /new Set\(\['\/health', '\/api\/v1\/capabilities', '\/api\/v1\/interfaces', '\/api\/v1\/telemetry'\]\)/);
+  const requester = html.slice(html.indexOf('async function requestLocalAgentJSON'), html.indexOf('function formatLocalBytes'));
+  assert.match(requester, /method: 'GET'/);
+  assert.match(requester, /mode: 'cors'/);
+  assert.match(requester, /credentials: 'omit'/);
+  assert.match(requester, /cache: 'no-store'/);
+  assert.match(requester, /redirect: 'error'/);
+  assert.doesNotMatch(requester, /Authorization|apikey|accessToken|publishableKey|localStorage|sessionStorage/);
+});
+
+test('local agent responses must prove the service is read-only before display', () => {
+  const connector = html.slice(html.indexOf('async function connectLocalAgent'), html.indexOf('function disconnectLocalAgent'));
+  assert.match(connector, /health\.service !== 'tikora-network-gateway-agent'/);
+  assert.match(connector, /health\.mode !== 'read-only'/);
+  assert.match(connector, /capabilities\.writeAccess !== false/);
+  assert.match(connector, /capabilities\.operations\.length !== 0/);
+  assert.match(html, /description\.append\(name, address\)/);
+  assert.match(html, /row\.textContent = String\(item\.name/);
+  assert.doesNotMatch(connector, /innerHTML/);
+  assert.match(html, /No router or LAN device has been paired/);
+});
+
+test('local-agent page distinguishes this host from router and connected-device telemetry', () => {
+  assert.match(html, /Inspect this computer safely/);
+  assert.match(html, /does not connect to your modem or router/);
+  assert.match(html, /Local host traffic counters/);
+  assert.match(html, /not a measurement of your router WAN link/);
+  assert.match(html, /Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway/);
+});

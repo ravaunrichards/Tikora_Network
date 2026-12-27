@@ -1,6 +1,6 @@
 {
   "name": "@tikora/network-gateway-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Read-only local network discovery agent for Tikora Network",
