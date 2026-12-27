@@ -61,7 +61,9 @@ test('local-agent page distinguishes this host from router and connected-device 
   assert.match(html, /does not connect to your modem or router/);
   assert.match(html, /Local host traffic counters/);
   assert.match(html, /not a measurement of your router WAN link/);
-  assert.match(html, /Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway/);
+  assert.match(html, /Pairing identity is available; router-control adapters are not yet enabled/);
+  assert.match(html, /Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations still require supported vendor\/firmware adapters/);
+  assert.match(html, /does not grant router access/);
 });
 
 
