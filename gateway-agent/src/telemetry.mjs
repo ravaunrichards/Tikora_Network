@@ -60,3 +60,45 @@ export function collectReadOnlyTelemetry({
     network
   };
 }
+
+export function createTelemetrySampler({ collect = collectReadOnlyTelemetry, now = () => Date.now() } = {}) {
+  let previous = null;
+  return function sample() {
+    const capturedAt = now();
+    const result = collect();
+    const priorByName = new Map((previous?.interfaces ?? []).map(row => [row.name, row]));
+    const elapsedSeconds = previous ? (capturedAt - previous.capturedAt) / 1000 : 0;
+    if (result.network.available && elapsedSeconds > 0) {
+      result.network.interfaces = result.network.interfaces.map(row => {
+        const prior = priorByName.get(row.name);
+        const countersValid = prior &&
+          row.receiveBytes >= prior.receiveBytes &&
+          row.transmitBytes >= prior.transmitBytes;
+        return {
+          ...row,
+          receiveBytesPerSecond: countersValid
+            ? Number(((row.receiveBytes - prior.receiveBytes) / elapsedSeconds).toFixed(1))
+            : null,
+          transmitBytesPerSecond: countersValid
+            ? Number(((row.transmitBytes - prior.transmitBytes) / elapsedSeconds).toFixed(1))
+            : null
+        };
+      });
+    } else if (result.network.available) {
+      result.network.interfaces = result.network.interfaces.map(row => ({
+        ...row,
+        receiveBytesPerSecond: null,
+        transmitBytesPerSecond: null
+      }));
+    }
+    previous = {
+      capturedAt,
+      interfaces: result.network.interfaces.map(row => ({
+        name: row.name,
+        receiveBytes: row.receiveBytes,
+        transmitBytes: row.transmitBytes
+      }))
+    };
+    return result;
+  };
+}
