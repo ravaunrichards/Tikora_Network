@@ -1,6 +1,6 @@
 import os from "node:os";
 
-const PRIVATE_IPV4 = /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/;
+const PRIVATE_IPV4 = /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
 
 export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
   const rows = [];
@@ -28,13 +28,7 @@ export function getCapabilities(platform = process.platform) {
     discovery: ["local-network-interfaces"],
     operations: [],
     writeAccess: false,
-    supportedAdapters: platform === "linux"
-      ? ["read-only-os-interface-inventory"]
-      : platform === "win32"
-        ? ["read-only-os-interface-inventory"]
-        : platform === "darwin"
-          ? ["read-only-os-interface-inventory"]
-          : ["read-only-os-interface-inventory"],
+    supportedAdapters: ["read-only-os-interface-inventory"],
     limitations: [
       "No router, modem, switch, Wi-Fi or firewall settings are changed.",
       "Connected-device discovery and traffic telemetry are not enabled in this phase.",
