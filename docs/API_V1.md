@@ -33,11 +33,14 @@ Base URL:
 | POST | `/v1/workspaces/{workspace_id}/pairing` | Create a five-minute, single-use gateway pairing code |
 | GET | `/v1/workspaces/{workspace_id}/gateways` | Read workspace gateway registry metadata |
 | GET | `/v1/workspaces/{workspace_id}/devices` | Read workspace device registry metadata |
+| GET | `/v1/workspaces/{workspace_id}/telemetry?limit=20&gateway_id=<uuid>` | Read the latest workspace host-telemetry snapshots through caller RLS (optional gateway filter) |
 | OPTIONS | Any route | CORS preflight for pinned TIKORA origins |
 
 Workspace creation is a transactional database RPC and writes an audit event. Pairing-code creation is restricted to workspace owners, admins and operators; the database stores only a SHA-256 hash of the one-time code. The code is returned once to the authenticated client and expires after five minutes.
 
 Workspace and registry reads are scoped to active workspace members. Browser clients cannot directly insert or update gateway, telemetry, configuration-job or audit records.
+
+The telemetry route is GET-only, defaults to the latest 20 snapshots, and accepts a bounded `limit` from 1 to 100. The optional `gateway_id` filter must be a UUID. It uses the caller's existing bearer token on the Supabase REST request, so the database telemetry member-read RLS policy remains the authorization boundary; the browser is never given the service-role key. Results are ordered newest first and include the timestamp and host/network payload. This is read-only host telemetry, not router WAN throughput or full LAN device discovery.
 
 ## Gateway data plane
 
