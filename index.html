@@ -158,7 +158,18 @@
    </div>
   </div>
  </div>
- <div class="card" style="margin-top:16px"><div class="card-head"><div><h2>Router, modem & access-point management</h2><p>Cloud gateway pairing is not yet enabled.</p></div><span class="pill warn">Not available</span></div><div class="card-body"><p style="color:var(--muted);font-size:12px">Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway, workspace permissions, supported hardware adapters, audit logging and rollback validation. No router credentials are collected and no hardware changes are available in this release.</p></div></div>
+ <div class="card" style="margin-top:16px">
+   <div class="card-head"><div><h2>Secure cloud gateway enrollment</h2><p>Create the one-time pairing code from the signed-in TIKORA Network workspace.</p></div><span class="pill up">Pairing available</span></div>
+   <div class="card-body">
+    <p style="color:var(--muted);font-size:12px">Open the TIKORA Network feature, choose your workspace, then open Gateway and create a five-minute pairing code. On the computer that will run the gateway agent, use Node.js 20 or newer and run <code>npm run pair</code> in the gateway-agent folder. The agent creates its Ed25519 key locally; never copy a Supabase service-role or secret key to that computer.</p>
+    <p style="color:var(--muted);font-size:12px">Cloud telemetry is optional and off by default. Enable it only on the authorized gateway computer with <code>TIKORA_NETWORK_CLOUD_SYNC=true</code>, then run <code>npm run sync</code> to send a signed heartbeat and host-level telemetry snapshot.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+     <a class="btn primary" href="https://tikora-frontend-v2-tgs5.onrender.com" target="_blank" rel="noopener noreferrer">Open TIKORA Network workspace ↗</a>
+     <a class="btn" href="https://github.com/ravaunrichards/Tikora_Network/tree/main/gateway-agent" target="_blank" rel="noopener noreferrer">Gateway agent setup ↗</a>
+    </div>
+   </div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="card-head"><div><h2>Router, modem & access-point management</h2><p>Pairing identity is available; router-control adapters are not yet enabled.</p></div><span class="pill warn">Control unavailable</span></div><div class="card-body"><p style="color:var(--muted);font-size:12px">Pairing registers a read-only gateway identity and host telemetry source. It does not grant router access. Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations still require supported vendor/firmware adapters, explicit workspace authorization, preview, audit logging and rollback validation. No router credentials are collected and no hardware changes are performed by this release.</p></div></div>
 </section>
 <section class="page" id="page-settings"><div class="heading"><div><div class="eyebrow">Workspace administration</div><h1>Settings</h1><p>Manage workspace preferences and the shared TIKORA identity connection.</p></div></div><div class="grid feature-grid">
  <article class="card feature"><span class="metric-icon">◉</span><h3>Account & SSO</h3><p>Uses the existing TIKORA Supabase identity and short-lived shared session when opened from TIKORA.</p><span class="pill">Shared SSO enabled</span></article>
