@@ -1,6 +1,6 @@
 import os from "node:os";
 
-const PRIVATE_IPV4 = /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
+const PRIVATE_IPV4 = /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/;
 
 export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
   const rows = [];
@@ -22,16 +22,29 @@ export function discoverInterfaces(networkInterfaces = os.networkInterfaces()) {
 }
 
 export function getCapabilities(platform = process.platform) {
+  const linuxCountersAvailable = platform === "linux";
   return {
-    agentVersion: "0.1.0",
+    agentVersion: "0.1.1",
     operatingSystem: platform,
-    discovery: ["local-network-interfaces", "host-telemetry", "linux-interface-counters"],
+    discovery: [
+      "local-network-interfaces",
+      "host-telemetry",
+      ...(linuxCountersAvailable ? ["linux-interface-counters"] : [])
+    ],
     operations: [],
     writeAccess: false,
-    supportedAdapters: ["read-only-os-interface-inventory"],
+    supportedAdapters: ["read-only-os-interface-inventory", ...(linuxCountersAvailable ? ["linux-procfs-interface-counters"] : [])],
+    interfaceCounters: {
+      available: linuxCountersAvailable,
+      source: linuxCountersAvailable ? "linux-procfs" : null,
+      note: linuxCountersAvailable
+        ? "Cumulative counters are read from /proc/net/dev; throughput is estimated from successive samples."
+        : "This operating system's per-interface byte counters are not collected by this agent yet."
+    },
     limitations: [
       "No router, modem, switch, Wi-Fi or firewall settings are changed.",
-      "Connected-device discovery and packet inspection are not enabled in this phase. Throughput rates are estimates derived from operating-system counters, not packet capture.",
+      "Connected-device discovery and packet inspection are not enabled in this phase.",
+      "Windows and macOS currently provide local interface inventory and host telemetry only; per-interface byte counters are not advertised as available.",
       "Hardware-specific operations require a separately reviewed adapter and explicit authorization."
     ]
   };
