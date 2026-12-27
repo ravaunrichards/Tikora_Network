@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Test dashboard and session handoff contracts
+        run: node --test tests/*.test.mjs
       - name: Prepare static site
         run: |
           mkdir -p dist
