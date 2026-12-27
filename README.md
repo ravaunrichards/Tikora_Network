@@ -75,15 +75,15 @@ The standalone portal's local-agent connector is separate from SSO. It connects 
 - [x] Local read-only gateway agent and explicit portal connection implemented; standalone CI passed.
 - [x] Opt-in Ed25519 pairing CLI, signed heartbeat/host telemetry client, and replay-protected gateway Edge Function source implemented.
 - [x] TIKORA Gateway page source includes five-minute one-use pairing code, registered gateway inventory and agent CLI guidance.
-- [ ] Pairing session/nonce migration 224 applied and verified in production; the current live project has only the earlier workspace foundation migration.
+- [x] Pairing session/nonce migration 224 applied in production; the pairing-session and replay-nonce tables exist and remain unreadable by `anon` and `authenticated`.
 - [x] Workspace telemetry-read endpoint and dashboard panel in PR #638 merged after CI, Android and browser checks passed.
-- [ ] Workspace telemetry-read endpoint and dashboard panel deployed to production and verified with a paired gateway.
+- [x] Workspace telemetry-read endpoint and dashboard panel deployed to the TIKORA frontend/backend release; live telemetry records still require an enrolled gateway.
 - [x] TIKORA Android delivery passed on source commit `ea818b09a87913b5fdb0969b04e268859d5b0071`.
 - [ ] Latest standalone portal source commit confirmed live on Render. The Render service still reports an older deployed commit and is not starting a new deploy after Git pushes, despite auto-deploy being enabled.
-- [ ] Latest TIKORA frontend source commit confirmed live on Render.
+- [x] TIKORA frontend telemetry-enabled release confirmed live on Render at commit `04d612f52b440af0e259c2d6f58d2c46e550df86`; backend release confirmed live at `e035b95436f2a70cc53313b35ad2c33a6b3b9ed9`.
 - [ ] Full live authenticated browser SSO round-trip verified on the production domains.
-- [ ] Production secure gateway enrollment, pairing, agent credential rotation/revocation and remote relay; source implementation exists but requires migration 224 and live end-to-end tests.
+- [ ] Complete a real secure gateway enrollment/pairing and signed telemetry round-trip on an authorized computer; production Edge Functions and pairing tables are deployed, but no gateway is currently enrolled. Credential rotation, revocation UI and remote relay are separate steps.
 - [ ] Device inventory and telemetry ingestion from a paired gateway.
 - [ ] Vendor/OS-specific network control adapters, approval/audit flow and rollback tested on real supported hardware.
 
-The final items require the Render/GitHub deployment connection, a real authenticated browser session, and/or a device/router the owner controls. Until those gates pass, Tikora Network is an authenticated workspace foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
+The remaining items require the standalone Render source deployment, a real authenticated browser session, and/or a device/router the owner controls. Until those gates pass, Tikora Network is an authenticated workspace foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
