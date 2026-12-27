@@ -1,0 +1,65 @@
+import http from "node:http";
+import os from "node:os";
+import { discoverInterfaces, getCapabilities } from "./discovery.mjs";
+
+const PORT = Number(process.env.TIKORA_NETWORK_AGENT_PORT || 47831);
+const ALLOWED_ORIGINS = new Set([
+  "https://tikora-main.onrender.com",
+  "https://tikora-network.onrender.com",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+]);
+const ALLOWED_HOSTS = new Set([ "127.0.0.1", "localhost", "[::1]" ]);
+
+function sendJson(res, status, body, origin) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    ...(origin && ALLOWED_ORIGINS.has(origin) ? {
+      "access-control-allow-origin": origin,
+      "vary": "Origin",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "Content-Type"
+    } : {})
+  });
+  res.end(JSON.stringify(body));
+}
+
+export function createAgentServer() {
+  return http.createServer((req, res) => {
+    const origin = req.headers.origin;
+    const host = String(req.headers.host || "").split(":")[0].replace(/^\\[|\\]$/g, "");
+    if (!ALLOWED_HOSTS.has(host)) return sendJson(res, 403, { error: "local_host_only" });
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return sendJson(res, 403, { error: "origin_not_allowed" });
+    if (req.method === "OPTIONS") {
+      if (!origin) return sendJson(res, 204, {});
+      return sendJson(res, 204, {});
+    }
+    if (req.method !== "GET") return sendJson(res, 405, { error: "read_only_agent" }, origin);
+
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    if (url.pathname === "/health") {
+      return sendJson(res, 200, { status: "ok", service: "tikora-network-gateway-agent", mode: "read-only" }, origin);
+    }
+    if (url.pathname === "/api/v1/capabilities") {
+      return sendJson(res, 200, getCapabilities(), origin);
+    }
+    if (url.pathname === "/api/v1/interfaces") {
+      return sendJson(res, 200, {
+        collectedAt: new Date().toISOString(),
+        hostname: os.hostname(),
+        interfaces: discoverInterfaces()
+      }, origin);
+    }
+    return sendJson(res, 404, { error: "route_not_found" }, origin);
+  });
+}
+
+if (import.meta.url === new URL(process.argv[1] || "", "file:").href) {
+  const server = createAgentServer();
+  server.listen(PORT, "127.0.0.1", () => {
+    console.log(`Tikora Network Agent listening on http://127.0.0.1:${PORT}`);
+    console.log("Read-only mode: no network configuration commands are available.");
+  });
+}
