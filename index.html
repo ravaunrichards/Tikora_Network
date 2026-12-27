@@ -179,11 +179,14 @@ window.addEventListener('message', async event => {
   }
 });
 (function announceTikoraReady() {
-  if (!window.opener || !document.referrer) return;
-  let parentOrigin = '';
-  try { parentOrigin = new URL(document.referrer).origin; } catch { return; }
-  if (trustedTikoraOrigins.has(parentOrigin)) {
-    window.opener.postMessage({ type: 'TIKORA_NETWORK_READY_V1', version: 1 }, parentOrigin);
+  if (!window.opener) return;
+  let referrerOrigin = '';
+  try { if (document.referrer) referrerOrigin = new URL(document.referrer).origin; } catch {}
+  const targets = referrerOrigin && trustedTikoraOrigins.has(referrerOrigin)
+    ? [referrerOrigin]
+    : [...trustedTikoraOrigins];
+  for (const targetOrigin of targets) {
+    window.opener.postMessage({ type: 'TIKORA_NETWORK_READY_V1', version: 1 }, targetOrigin);
   }
 })();
 const pages=[...document.querySelectorAll('.page')], nav=[...document.querySelectorAll('[data-page]')], crumb=document.getElementById('crumb');
