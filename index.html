@@ -179,7 +179,6 @@ function setSharedSessionStatus(title, detail, connected=false) {
   if (dot) dot.style.background = connected ? '#53d6a0' : '#f1bd69';
 }
 
-const NETWORK_API_ALLOWED_ROUTES = new Set(['/v1/workspaces']);
 let networkWorkspaceRows = [];
 let selectedNetworkWorkspaceId = '';
 let networkWorkspaceBusy = false;
