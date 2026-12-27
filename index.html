@@ -159,14 +159,36 @@ window.addEventListener('message', async event => {
     if (!response.ok) throw new Error('The TIKORA session could not be verified.');
     const user = await response.json();
     if (!user || typeof user.id !== 'string') throw new Error('The identity provider returned no user.');
+    let networkApiConnected = false;
+    try {
+      const apiResponse = await fetch(supabaseOrigin + '/functions/v1/tikora-network-api/v1/me', {
+        method: 'GET',
+        headers: {
+          apikey: message.publishableKey,
+          Authorization: 'Bearer ' + message.accessToken
+        },
+        cache: 'no-store'
+      });
+      const apiIdentity = apiResponse.ok ? await apiResponse.json() : null;
+      networkApiConnected = apiIdentity?.authenticated === true && apiIdentity?.user?.id === user.id;
+    } catch {
+      networkApiConnected = false;
+    }
     sharedTikoraSession = {
       accessToken: message.accessToken,
       expiresAt: message.expiresAt,
       supabaseUrl: supabaseOrigin,
       publishableKey: message.publishableKey,
-      userId: user.id
+      userId: user.id,
+      networkApiConnected
     };
-    setSharedSessionStatus('TIKORA account connected', 'Your existing TIKORA session is verified. No second account or password is required.', true);
+    setSharedSessionStatus(
+      networkApiConnected ? 'TIKORA account + Network API connected' : 'TIKORA account connected',
+      networkApiConnected
+        ? 'Your existing TIKORA session is verified by Supabase Auth and Tikora Network API.'
+        : 'Your TIKORA session is verified. The Network API is not reachable yet; live network operations remain unavailable.',
+      true
+    );
     window.opener.postMessage({
       type: 'TIKORA_NETWORK_SESSION_ACK_V1',
       version: 1,
