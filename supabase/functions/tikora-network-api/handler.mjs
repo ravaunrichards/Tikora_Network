@@ -90,9 +90,13 @@ export function createNetworkApiHandler({ env, fetchImpl = fetch, allowedOrigins
     }
 
     const url = new URL(request.url);
-    const pathname = url.pathname
-      .replace(/^\\/functions\\/v1\\/tikora-network-api(?=\\/|$)/, "")
-      .replace(/^\\/tikora-network-api(?=\\/|$)/, "") || "/";
+    const functionPrefix = "/functions/v1/tikora-network-api";
+    const shortPrefix = "/tikora-network-api";
+    const pathname = url.pathname.startsWith(functionPrefix)
+      ? url.pathname.slice(functionPrefix.length) || "/"
+      : url.pathname.startsWith(shortPrefix)
+        ? url.pathname.slice(shortPrefix.length) || "/"
+        : url.pathname;
     if (pathname === "/health" || pathname === "/v1/status") {
       return json(200, {
         status: "ok",
