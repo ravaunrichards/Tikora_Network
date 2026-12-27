@@ -1,0 +1,44 @@
+name: Tikora Network Gateway Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gateway-agent/**"
+      - ".github/workflows/gateway-agent.yml"
+  pull_request:
+    paths:
+      - "gateway-agent/**"
+      - ".github/workflows/gateway-agent.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gateway-agent
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run gateway agent tests
+        run: npm test
+      - name: Verify agent starts and serves health
+        run: |
+          node src/server.mjs > /tmp/tikora-network-agent.log 2>&1 &
+          AGENT_PID=$!
+          trap 'kill "$AGENT_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:47831/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/tikora-network-agent.log
+          exit 1
