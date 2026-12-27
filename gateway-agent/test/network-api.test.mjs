@@ -111,3 +111,19 @@ test("routes requests through the Supabase function URL prefix", async () => {
     user: { id: "123e4567-e89b-12d3-a456-426614174000" },
   });
 });
+
+test("strips both canonical and short Supabase function route prefixes", async () => {
+  for (const path of [
+    "/functions/v1/tikora-network-api/v1/me",
+    "/tikora-network-api/v1/me",
+  ]) {
+    const response = await makeHandler()(new Request(`https://api.example${path}`, {
+      headers: { authorization: "Bearer token" },
+    }));
+    assert.equal(response.status, 200, path);
+    assert.deepEqual(await response.json(), {
+      authenticated: true,
+      user: { id: "123e4567-e89b-12d3-a456-426614174000" },
+    });
+  }
+});
