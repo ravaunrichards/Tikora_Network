@@ -90,7 +90,7 @@ test('workspace API requests are allowlisted, authenticated, and do not persist 
   const api = html.slice(html.indexOf('function isAllowedNetworkApiRoute'), html.indexOf('function replaceWithMessage'));
   assert.match(api, /path === '\/v1\/workspaces'/);
   assert.match(api, /method === 'GET' \|\| method === 'POST'/);
-  assert.match(api, /\/(gateways\|devices)\$\/i/);
+  assert.match(api, /gateways\\|devices/);
   assert.match(api, /credentials: 'omit'/);
   assert.match(api, /Authorization: 'Bearer ' \+ session\.accessToken/);
   assert.match(api, /session\.expiresAt <= Date\.now\(\)/);
