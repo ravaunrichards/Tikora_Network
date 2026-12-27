@@ -90,7 +90,10 @@ export function createNetworkApiHandler({ env, fetchImpl = fetch, allowedOrigins
     }
 
     const url = new URL(request.url);
-    if (url.pathname === "/health" || url.pathname === "/v1/status") {
+    const pathname = url.pathname
+      .replace(/^\\/functions\\/v1\\/tikora-network-api(?=\\/|$)/, "")
+      .replace(/^\\/tikora-network-api(?=\\/|$)/, "") || "/";
+    if (pathname === "/health" || pathname === "/v1/status") {
       return json(200, {
         status: "ok",
         service: "tikora-network-api",
@@ -98,7 +101,7 @@ export function createNetworkApiHandler({ env, fetchImpl = fetch, allowedOrigins
         mode: "authenticated-read-only",
       }, origin, allowedOrigins);
     }
-    if (url.pathname === "/v1/me") {
+    if (pathname === "/v1/me") {
       return json(200, {
         authenticated: true,
         user: { id: verifiedUser.id },
