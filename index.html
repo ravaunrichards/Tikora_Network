@@ -188,6 +188,7 @@ async function requestLocalAgentJSON(route) {
     credentials: 'omit',
     cache: 'no-store',
     redirect: 'error',
+    targetAddressSpace: 'loopback',
     signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(5000) : undefined
   });
   if (!response.ok) throw new Error('Local agent request failed with HTTP ' + response.status + '.');
@@ -288,11 +289,26 @@ function renderLocalAgentSnapshot(snapshot) {
   document.getElementById('localAgentDetails').hidden = false;
 }
 
+async function queryLoopbackPermission() {
+  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return 'prompt';
+  try {
+    const permission = await navigator.permissions.query({ name: 'loopback-network' });
+    return permission.state;
+  } catch {
+    return 'prompt';
+  }
+}
+
 async function connectLocalAgent() {
   if (localAgentBusy) return;
   localAgentBusy = true;
-  setLocalAgentStatus('Connecting…', 'Requesting read-only access to the agent on this computer.');
+  setLocalAgentStatus('Checking permission…', 'Checking browser permission for the local companion agent.');
   try {
+    const permissionState = await queryLoopbackPermission();
+    if (permissionState === 'denied') {
+      throw new Error('loopback_permission_denied');
+    }
+    setLocalAgentStatus('Connecting…', 'Requesting read-only access to the agent on this computer.');
     const [health, capabilities, interfaces, telemetry] = await Promise.all([
       requestLocalAgentJSON('/health'),
       requestLocalAgentJSON('/api/v1/capabilities'),
@@ -314,9 +330,11 @@ async function connectLocalAgent() {
   } catch (error) {
     localAgentSnapshot = null;
     document.getElementById('localAgentDetails').hidden = true;
-    const message = error && error.name === 'TimeoutError'
-      ? 'The local agent timed out. Start it on this computer and allow the browser to access the local network.'
-      : 'Unable to reach and verify the read-only agent. Start it on this computer at 127.0.0.1:47831 and allow browser local-network access. No credentials were sent.';
+    const message = error && error.message === 'loopback_permission_denied'
+      ? 'Loopback access is blocked for this site. Open this site\'s browser permissions, allow Loopback network access, then reconnect.'
+      : error && error.name === 'TimeoutError'
+        ? 'The local agent timed out. Start it on this computer and allow the browser to access the local network.'
+        : 'Unable to reach and verify the read-only agent. Start it on this computer at 127.0.0.1:47831 and allow browser loopback access. No credentials were sent.';
     setLocalAgentStatus('Not connected', message, false);
   } finally {
     localAgentBusy = false;

@@ -40,6 +40,7 @@ test('local agent connection is explicit, pinned to loopback, GET-only and crede
   assert.match(requester, /credentials: 'omit'/);
   assert.match(requester, /cache: 'no-store'/);
   assert.match(requester, /redirect: 'error'/);
+  assert.match(requester, /targetAddressSpace: 'loopback'/);
   assert.doesNotMatch(requester, /Authorization|apikey|accessToken|publishableKey|localStorage|sessionStorage/);
 });
 
@@ -61,4 +62,15 @@ test('local-agent page distinguishes this host from router and connected-device 
   assert.match(html, /Local host traffic counters/);
   assert.match(html, /not a measurement of your router WAN link/);
   assert.match(html, /Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway/);
+});
+
+
+test('loopback permission is queried safely and a denied permission blocks the request', () => {
+  const connector = html.slice(html.indexOf('async function queryLoopbackPermission'), html.indexOf('async function connectLocalAgent'));
+  assert.match(connector, /navigator\.permissions\.query\(\{ name: 'loopback-network' \}\)/);
+  assert.match(connector, /catch \{\s*return 'prompt'/);
+  const connect = html.slice(html.indexOf('async function connectLocalAgent'), html.indexOf('function disconnectLocalAgent'));
+  assert.match(connect, /permissionState === 'denied'/);
+  assert.match(connect, /loopback_permission_denied/);
+  assert.match(html, /allow Loopback network access/);
 });

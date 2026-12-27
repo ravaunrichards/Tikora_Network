@@ -48,6 +48,6 @@ npm test
 npm start
 ```
 
-Open Tikora Network, choose **Gateway & integrations**, then choose **Connect this computer**. Your browser connects only to `http://127.0.0.1:47831` and requests the read-only health, capability, interface and telemetry endpoints. Depending on browser policy, you may need to allow local-network access. The portal does not send your TIKORA access token or Supabase key to the agent and keeps the returned details in page memory only.
+Open Tikora Network, choose **Gateway & integrations**, then choose **Connect this computer**. Your browser connects only to `http://127.0.0.1:47831` and requests the read-only health, capability, interface and telemetry endpoints. Modern browsers can ask for Loopback network permission on the first connection; allow it for the Tikora Network site. If it was previously blocked, re-enable Loopback network access in that site's browser permissions and reconnect. The portal does not send your TIKORA access token or Supabase key to the agent and keeps the returned details in page memory only.
 
 This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Remote hardware management remains unavailable until a separately secured gateway control plane and supported hardware adapters are implemented and tested.
