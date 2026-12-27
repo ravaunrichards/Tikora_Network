@@ -25,13 +25,13 @@ export function getCapabilities(platform = process.platform) {
   return {
     agentVersion: "0.1.0",
     operatingSystem: platform,
-    discovery: ["local-network-interfaces"],
+    discovery: ["local-network-interfaces", "host-telemetry", "linux-interface-counters"],
     operations: [],
     writeAccess: false,
     supportedAdapters: ["read-only-os-interface-inventory"],
     limitations: [
       "No router, modem, switch, Wi-Fi or firewall settings are changed.",
-      "Connected-device discovery and traffic telemetry are not enabled in this phase.",
+      "Connected-device discovery, packet inspection and real-time throughput-rate calculations are not enabled in this phase.",
       "Hardware-specific operations require a separately reviewed adapter and explicit authorization."
     ]
   };
