@@ -1,4 +1,5 @@
 import test from "node:test";
+import http from "node:http";
 import assert from "node:assert/strict";
 import { createAgentServer } from "../src/server.mjs";
 
@@ -31,9 +32,20 @@ test("health endpoint is loopback-only and does not cache", async () => {
 
 test("rejects non-loopback Host headers", async () => {
   await withServer(async base => {
-    const response = await fetch(`${base}/health`, { headers: { Host: "192.168.1.1" } });
-    assert.equal(response.status, 403);
-    assert.deepEqual(await response.json(), { error: "local_host_only" });
+    const url = new URL(`${base}/health`);
+    const response = await new Promise((resolve, reject) => {
+      const request = http.get({
+        hostname: "127.0.0.1",
+        port: Number(url.port),
+        path: url.pathname,
+        headers: { host: "192.168.1.1" }
+      }, resolve);
+      request.once("error", reject);
+    });
+    let body = "";
+    for await (const chunk of response) body += chunk;
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(JSON.parse(body), { error: "local_host_only" });
   });
 });
 
