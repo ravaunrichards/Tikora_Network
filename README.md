@@ -6,7 +6,7 @@ Premium, balanced wired + wireless network operations platform. Standalone web a
 
 The web dashboard is a control plane and observability interface. Real network operations require a trusted local gateway agent and/or supported router, modem, switch, access point, OS networking API, or vendor API. A browser-only website cannot turn itself into a modem, router, hotspot, repeater, Ethernet switch, or radio transmitter.
 
-The current first milestone is a polished static dashboard and information architecture. Live telemetry, device discovery, configuration writes, gateway pairing, and TIKORA SSO are explicitly not yet connected.
+The first milestone provides the premium dashboard, information architecture and a verified TIKORA session handoff for the standalone portal. Live telemetry, device discovery, configuration writes and gateway pairing are not yet connected.
 
 ## Modules
 
@@ -32,6 +32,10 @@ GitHub Pages (free static hosting):
 - Workflow: `.github/workflows/pages.yml`
 - Output directory: `dist`
 - One-time owner action: open Settings → Pages and select **GitHub Actions** as the build and deployment source. The workflow then deploys automatically on pushes to `main`.
+
+## Shared TIKORA sign-in
+
+Open the standalone portal using **Open standalone** from the signed-in TIKORA Network feature. The parent and portal exchange a short-lived session message using a strict origin/source check; the portal verifies the token with the existing TIKORA Supabase Auth project. The access token stays in memory only and is never placed in a URL or local storage. There is no separate Network Hub account or password. Direct visits without a TIKORA opener remain unlinked until opened from the authenticated TIKORA workspace.
 
 ## Security principles
 
