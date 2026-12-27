@@ -1,68 +1,79 @@
-# Tikora Network
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
-Premium, balanced wired + wireless network operations platform. Standalone web application with an implemented first-party full-page feature inside TIKORA.
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-## Product boundary
+test('premium dashboard exposes the core wired and wireless workspaces', () => {
+  for (const id of ['overview', 'connections', 'ethernet', 'wireless', 'devices', 'security', 'routing', 'performance', 'laboratory', 'integrations', 'settings']) {
+    assert.ok(html.includes('data-page="' + id + '"') || html.includes('id="page-' + id + '"'), 'missing workspace ' + id);
+  }
+  assert.match(html, /Network topology/);
+  assert.match(html, /Ethernet & switches/);
+  assert.match(html, /Wi-Fi & hotspots/);
+});
 
-The web dashboard is a control plane and observability interface. Real network operations require a trusted local gateway agent and/or supported router, modem, switch, access point, OS networking API, or vendor API. A browser-only website cannot turn itself into a modem, router, hotspot, repeater, Ethernet switch, or radio transmitter.
+test('standalone portal accepts only a verified TIKORA opener and session', () => {
+  assert.match(html, /https:\/\/tikora-frontend-v2-tgs5\.onrender\.com/);
+  assert.match(html, /event\.source !== window\.opener/);
+  assert.match(html, /TIKORA_NETWORK_SESSION_V1/);
+  assert.match(html, /TIKORA_NETWORK_SESSION_ACK_V1/);
+  assert.match(html, /\/auth\/v1\/user/);
+  assert.match(html, /expiresAt <= Date\.now\(\)/);
+  assert.doesNotMatch(html, /localStorage\.setItem|sessionStorage\.setItem/);
+});
 
-Current verified delivery: premium standalone dashboard; TIKORA full-page feature and shared Supabase Auth session; deployed authenticated read-only Network API v1; strict origin/source validation for the standalone SSO handoff; and a local Node.js gateway agent that reads host interface inventory and supported host telemetry. The cloud API does not yet enroll or proxy a local agent. The standalone dashboard must not be treated as a live router-management console: its overview metrics and topology are presentation placeholders until a gateway is enrolled and telemetry is connected. Router discovery, device inventory, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management, audit-backed changes and backups are not implemented.
+test('dashboard is explicit about the hardware gateway boundary', () => {
+  assert.match(html, /A web browser cannot independently turn on a radio/);
+  assert.match(html, /gateway agent/);
+  assert.match(html, /No live network configuration has been changed/);
+});
 
-## Modules
 
-- WAN, modem and ISP connection inventory
-- Router, routing, NAT, DHCP, DNS and IPAM
-- Ethernet interfaces, managed switches, VLANs and PoE where supported
-- Wi-Fi, hotspot, guest access, mesh, extender and repeater management
-- Connected-device discovery and access policy
-- Firewall, VPN and security controls
-- Traffic analytics, speed, latency, jitter, packet-loss and diagnostics
-- Safe network topology and configuration laboratory
-- Gateway integrations, audit history and configuration backups
+test('local agent connection is explicit, pinned to loopback, GET-only and credential-free', () => {
+  assert.match(html, /id="connectLocalAgentBtn"/);
+  assert.match(html, /const LOCAL_AGENT_BASE = 'http:\/\/127\.0\.0\.1:47831';/);
+  assert.match(html, /new Set\(\['\/health', '\/api\/v1\/capabilities', '\/api\/v1\/interfaces', '\/api\/v1\/telemetry'\]\)/);
+  const requester = html.slice(html.indexOf('async function requestLocalAgentJSON'), html.indexOf('function formatLocalBytes'));
+  assert.match(requester, /method: 'GET'/);
+  assert.match(requester, /mode: 'cors'/);
+  assert.match(requester, /credentials: 'omit'/);
+  assert.match(requester, /cache: 'no-store'/);
+  assert.match(requester, /redirect: 'error'/);
+  assert.match(requester, /targetAddressSpace: 'loopback'/);
+  assert.doesNotMatch(requester, /Authorization|apikey|accessToken|publishableKey|localStorage|sessionStorage/);
+});
 
-## Local preview
+test('local agent responses must prove the service is read-only before display', () => {
+  const connector = html.slice(html.indexOf('async function connectLocalAgent'), html.indexOf('function disconnectLocalAgent'));
+  assert.match(connector, /health\.service !== 'tikora-network-gateway-agent'/);
+  assert.match(connector, /health\.mode !== 'read-only'/);
+  assert.match(connector, /capabilities\.writeAccess !== false/);
+  assert.match(connector, /capabilities\.operations\.length !== 0/);
+  assert.match(html, /description\.append\(name, address\)/);
+  assert.match(html, /row\.textContent = String\(item\.name/);
+  assert.doesNotMatch(connector, /innerHTML/);
+  assert.match(html, /No router or LAN device has been paired/);
+});
 
-Open `index.html` in a modern browser. No build step or third-party runtime dependency is required for the initial dashboard.
+test('local-agent page distinguishes this host from router and connected-device telemetry', () => {
+  assert.match(html, /Inspect this computer safely/);
+  assert.match(html, /does not connect to your modem or router/);
+  assert.match(html, /Local host traffic counters/);
+  assert.match(html, /not a measurement of your router WAN link/);
+  assert.match(html, /Remote WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS, routing and device-control operations require a separately enrolled gateway/);
+});
 
-## Deployment
 
-Primary standalone deployment:
-- Live site: https://tikora-network.onrender.com
-- Render service: `tikora-network` (static site, free plan)
-- Repository: `ravaunrichards/Tikora_Network`
-- Branch: `main`
-- Automatic deployment: enabled for commits to `main`
-
-GitHub Pages remains an optional fallback workflow in `.github/workflows/pages.yml`; it is not required for the Render deployment.
-
-## Shared TIKORA sign-in
-
-Open the standalone portal using **Open standalone** from the signed-in TIKORA Network feature. The parent and portal exchange a short-lived session message using a strict origin/source check; the portal verifies the token with the existing TIKORA Supabase Auth project. The access token stays in memory only and is never placed in a URL or local storage. There is no separate Network Hub account or password. Direct visits without a TIKORA opener remain unlinked until opened from the authenticated TIKORA workspace.
-
-## Security principles
-
-- Never expose Supabase service-role keys, router passwords, SSH private keys, VPN secrets or vendor tokens in browser code.
-- Use the existing TIKORA Supabase Auth project for integrated SSO; do not create a parallel identity store.
-- Keep gateway credentials and privileged operations server-side or in the local agent.
-- Require explicit authorization, least privilege, input validation, audit records and confirmation for disruptive network changes.
-- Pair local agents with short-lived one-time codes and rotate credentials.
-- Do not silently change firewall, WAN, DHCP, DNS, Wi-Fi or VLAN settings.
-
-## Delivery status
-
-- [x] Standalone repository and free Render static-site service created.
-- [x] TIKORA full-page feature route and shared sign-in gate integrated in source.
-- [x] Authenticated read-only Network API v1 deployed to the existing TIKORA Supabase project with `verify_jwt` enabled.
-- [x] Standalone SSO handoff verifies the same Supabase user and does not persist access tokens in URLs or browser storage.
-- [x] Local gateway agent scaffolded with loopback-only read-only endpoints, interface inventory and supported host telemetry.
-- [x] Gateway agent security and API tests added to CI.
-- [ ] Latest standalone portal source commit confirmed live on Render.
-- [ ] Latest TIKORA source commit confirmed live on Render and Android delivery workflow passed.
-- [ ] Real authenticated browser SSO round-trip verified on the live domains.
-- [ ] Gateway enrollment, remote agent relay, device discovery and per-workspace storage/RLS implemented.
-- [ ] Vendor/OS-specific network control adapters, approval/audit flow and rollback tested on real supported hardware.
-
-The final four items require a live authenticated user session and/or a device/router the owner controls. Until those gates pass, the portal remains a secure integration foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
+test('loopback permission is queried safely and a denied permission blocks the request', () => {
+  const connector = html.slice(html.indexOf('async function queryLoopbackPermission'), html.indexOf('async function connectLocalAgent'));
+  assert.match(connector, /navigator\.permissions\.query\(\{ name: 'loopback-network' \}\)/);
+  assert.match(connector, /catch \{\s*return 'prompt'/);
+  const connect = html.slice(html.indexOf('async function connectLocalAgent'), html.indexOf('function disconnectLocalAgent'));
+  assert.match(connect, /permissionState === 'denied'/);
+  assert.match(connect, /loopback_permission_denied/);
+  assert.match(html, /allow Loopback network access/);
+});
 
 
 test('standalone portal exposes TIKORA-authenticated workspace management without a second login', () => {
