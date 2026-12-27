@@ -33,7 +33,7 @@
  <div><div class="section-label">Administration</div><nav class="nav">
  <button data-page="settings"><span class="ico">⚙</span>Settings</button>
  </nav></div>
- <div class="sidebar-foot"><div class="status"><span class="dot"></span> Local preview mode</div><small>Connect a supported gateway to manage live network hardware.</small></div>
+ <div class="sidebar-foot"><div class="status"><span class="dot" id="networkSessionDot"></span><span id="networkSessionStatus">TIKORA session not linked</span></div><small id="networkSessionDetail">Open this portal from your signed-in TIKORA workspace to share your existing session securely.</small></div>
 </aside>
 <main class="main">
 <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" id="menuBtn">☰</button><div class="crumb">Workspace / <b id="crumb">Overview</b></div></div><div class="top-actions"><div class="status"><span class="dot"></span> Interface ready</div><button class="btn" id="refreshBtn">↻ Refresh</button><button class="btn primary" id="connectBtn">＋ Connect gateway</button></div></header>
@@ -122,6 +122,70 @@
 </div>
 </main></div>
 <script>
+const trustedTikoraOrigins = new Set(['https://tikora-main.onrender.com','http://localhost:5173','http://127.0.0.1:5173']);
+let sharedTikoraSession = null;
+const sessionStatus = document.getElementById('networkSessionStatus');
+const sessionDetail = document.getElementById('networkSessionDetail');
+function setSharedSessionStatus(title, detail, connected=false) {
+  if (sessionStatus) sessionStatus.textContent = title;
+  if (sessionDetail) sessionDetail.textContent = detail;
+  const dot = document.getElementById('networkSessionDot');
+  if (dot) dot.style.background = connected ? '#53d6a0' : '#f1bd69';
+}
+window.addEventListener('message', async event => {
+  if (!trustedTikoraOrigins.has(event.origin) || event.source !== window.opener) return;
+  const message = event.data;
+  if (!message || message.type !== 'TIKORA_NETWORK_SESSION_V1' || message.version !== 1) return;
+  if (typeof message.accessToken !== 'string' || message.accessToken.length < 40 || !Number.isFinite(message.expiresAt) || message.expiresAt <= Date.now()) {
+    setSharedSessionStatus('Session rejected', 'The shared TIKORA session is missing or expired.');
+    return;
+  }
+  if (typeof message.publishableKey !== 'string' || !message.publishableKey || typeof message.supabaseUrl !== 'string') return;
+  let supabaseOrigin;
+  try {
+    const parsed = new URL(message.supabaseUrl);
+    if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.supabase.co')) throw new Error('Invalid Supabase origin');
+    supabaseOrigin = parsed.origin;
+  } catch {
+    setSharedSessionStatus('Session rejected', 'The identity provider configuration is invalid.');
+    return;
+  }
+  try {
+    const response = await fetch(supabaseOrigin + '/auth/v1/user', {
+      method: 'GET',
+      headers: { apikey: message.publishableKey, Authorization: 'Bearer ' + message.accessToken },
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('The TIKORA session could not be verified.');
+    const user = await response.json();
+    if (!user || typeof user.id !== 'string') throw new Error('The identity provider returned no user.');
+    sharedTikoraSession = {
+      accessToken: message.accessToken,
+      expiresAt: message.expiresAt,
+      supabaseUrl: supabaseOrigin,
+      publishableKey: message.publishableKey,
+      userId: user.id
+    };
+    setSharedSessionStatus('TIKORA account connected', 'Your existing TIKORA session is verified. No second account or password is required.', true);
+    window.opener.postMessage({
+      type: 'TIKORA_NETWORK_SESSION_ACK_V1',
+      version: 1,
+      userId: user.id,
+      expiresAt: message.expiresAt
+    }, event.origin);
+  } catch {
+    sharedTikoraSession = null;
+    setSharedSessionStatus('Session verification failed', 'Return to TIKORA and reopen the standalone portal to reconnect.');
+  }
+});
+(function announceTikoraReady() {
+  if (!window.opener || !document.referrer) return;
+  let parentOrigin = '';
+  try { parentOrigin = new URL(document.referrer).origin; } catch { return; }
+  if (trustedTikoraOrigins.has(parentOrigin)) {
+    window.opener.postMessage({ type: 'TIKORA_NETWORK_READY_V1', version: 1 }, parentOrigin);
+  }
+})();
 const pages=[...document.querySelectorAll('.page')], nav=[...document.querySelectorAll('[data-page]')], crumb=document.getElementById('crumb');
 function showPage(id){pages.forEach(p=>p.classList.toggle('active',p.id==='page-'+id));nav.forEach(n=>n.classList.toggle('active',n.dataset.page===id));const active=nav.find(n=>n.dataset.page===id);crumb.textContent=active?active.textContent.trim():'Overview';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});}
 nav.forEach(n=>n.addEventListener('click',()=>showPage(n.dataset.page)));
