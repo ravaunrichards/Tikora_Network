@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseProcNetDev, collectReadOnlyTelemetry } from "../src/telemetry.mjs";
+import { parseProcNetDev, collectReadOnlyTelemetry, createTelemetrySampler } from "../src/telemetry.mjs";
 
 const SAMPLE = `Inter-| Receive                                                | Transmit
  face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
@@ -42,4 +42,40 @@ test("reports unsupported per-interface counters on non-Linux platforms", () => 
   const result = collectReadOnlyTelemetry({ platform: "darwin" });
   assert.equal(result.network.available, false);
   assert.deepEqual(result.network.interfaces, []);
+});
+
+test("calculates interface byte rates only from valid successive samples", () => {
+  let tick = 1000;
+  let received = 1000;
+  let transmitted = 2000;
+  const sample = createTelemetrySampler({
+    now: () => tick,
+    collect: () => ({
+      collectedAt: new Date(tick).toISOString(),
+      host: {},
+      network: {
+        available: true,
+        source: "test",
+        note: "test",
+        interfaces: [{
+          name: "eth0",
+          receiveBytes: received,
+          transmitBytes: transmitted
+        }]
+      }
+    })
+  });
+  const first = sample();
+  assert.equal(first.network.interfaces[0].receiveBytesPerSecond, null);
+  tick += 2000;
+  received += 6000;
+  transmitted += 10000;
+  const second = sample();
+  assert.equal(second.network.interfaces[0].receiveBytesPerSecond, 3000);
+  assert.equal(second.network.interfaces[0].transmitBytesPerSecond, 5000);
+  tick += 1000;
+  received = 5;
+  transmitted = 10;
+  const reset = sample();
+  assert.equal(reset.network.interfaces[0].receiveBytesPerSecond, null);
 });
