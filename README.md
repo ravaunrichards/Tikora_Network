@@ -6,7 +6,15 @@ Premium, balanced wired + wireless network operations platform. Standalone web a
 
 The web dashboard is a control plane and observability interface. Real network operations require a trusted local gateway agent and/or supported router, modem, switch, access point, OS networking API, or vendor API. A browser-only website cannot turn itself into a modem, router, hotspot, repeater, Ethernet switch, or radio transmitter.
 
-Current verified delivery: premium standalone dashboard; TIKORA full-page feature and shared Supabase Auth session; deployed authenticated read-only Network API v1; strict origin/source validation for the standalone SSO handoff; and a local Node.js gateway agent that reads host interface inventory and supported host telemetry. The cloud API does not yet enroll or proxy a local agent. The standalone dashboard must not be treated as a live router-management console: its overview metrics and topology are presentation placeholders until a gateway is enrolled and telemetry is connected. Router discovery, device inventory, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management, audit-backed changes and backups are not implemented.
+Current verified delivery includes:
+- Premium standalone dashboard and full-page TIKORA feature with the existing TIKORA sign-in session.
+- Authenticated Supabase Edge Function API with workspace list/create and workspace-scoped gateway/device registry reads.
+- Additive Network database foundation: seven workspace, membership, gateway, device, telemetry, configuration-job and audit tables, all with RLS.
+- Workspace creation RPC that creates the owner membership and audit event transactionally.
+- Local Node.js agent with loopback-only read-only endpoints for host interface inventory and supported host telemetry.
+- An opt-in standalone portal connection to the local agent on the same computer as the browser. The portal sends no TIKORA token or Supabase key to the local agent and does not upload the returned host data.
+
+The cloud API does not yet enroll or proxy a local agent. The local agent does not discover arbitrary LAN clients, report router WAN throughput, or change network settings. The standalone dashboard's overview metrics and topology remain clearly labeled presentation placeholders until a real gateway and telemetry pipeline are enrolled. Router discovery, device inventory ingestion, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management and backups are not implemented.
 
 ## Modules
 
@@ -19,6 +27,8 @@ Current verified delivery: premium standalone dashboard; TIKORA full-page featur
 - Traffic analytics, speed, latency, jitter, packet-loss and diagnostics
 - Safe network topology and configuration laboratory
 - Gateway integrations, audit history and configuration backups
+
+These are product modules, not a claim that all hardware operations are currently available.
 
 ## Local preview
 
@@ -33,40 +43,42 @@ Primary standalone deployment:
 - Branch: `main`
 - Automatic deployment: enabled for commits to `main`
 
-GitHub Pages remains an optional fallback workflow in `.github/workflows/pages.yml`; it is not required for the Render deployment.
+GitHub Pages remains an optional manual fallback workflow in `.github/workflows/pages.yml`; it is not required for the Render deployment.
 
 ## Shared TIKORA sign-in
 
-Open the standalone portal using **Open standalone** from the signed-in TIKORA Network feature. The parent and portal exchange a short-lived session message using a strict origin/source check; the portal verifies the token with the existing TIKORA Supabase Auth project. The access token stays in memory only and is never placed in a URL or local storage. There is no separate Network Hub account or password. Direct visits without a TIKORA opener remain unlinked until opened from the authenticated TIKORA workspace.
+Open the standalone portal using **Open standalone** from the signed-in TIKORA Network feature. The parent and portal exchange a short-lived session message using strict origin/source checks; the portal verifies the token with the existing TIKORA Supabase Auth project. The access token stays in memory only and is never placed in a URL or local storage. There is no separate Network Hub account or password. Direct visits without a TIKORA opener remain unlinked until opened from the authenticated TIKORA workspace.
+
+The standalone portal's local-agent connector is separate from SSO. It connects only to `http://127.0.0.1:47831` on the computer running the browser, only after the user presses Connect. It requests GET endpoints, omits credentials, checks the agent's read-only capability declaration, and keeps results in page memory.
 
 ## Security principles
 
 - Never expose Supabase service-role keys, router passwords, SSH private keys, VPN secrets or vendor tokens in browser code.
 - Use the existing TIKORA Supabase Auth project for integrated SSO; do not create a parallel identity store.
-- Keep gateway credentials and privileged operations server-side or in the local agent.
+- Workspace reads use the existing user JWT and database RLS; authentication alone is not workspace authorization.
+- Gateway credentials and privileged operations must remain server-side or in a properly secured local agent.
 - Require explicit authorization, least privilege, input validation, audit records and confirmation for disruptive network changes.
-- Pair local agents with short-lived one-time codes and rotate credentials.
+- Pair local agents with short-lived one-time codes and rotate credentials before enabling enrollment.
 - Do not silently change firewall, WAN, DHCP, DNS, Wi-Fi or VLAN settings.
 
 ## Delivery status
 
-- [x] Standalone repository and free Render static-site service created.
+- [x] Standalone repository and Render static-site service created.
 - [x] TIKORA full-page feature route and shared sign-in gate integrated in source.
-- [x] Authenticated read-only Network API v1 deployed to the existing TIKORA Supabase project with `verify_jwt` enabled.
-- [x] Standalone SSO handoff verifies the same Supabase user and does not persist access tokens in URLs or browser storage.
-- [x] Local gateway agent scaffolded with loopback-only read-only endpoints, interface inventory and supported host telemetry.
-- [x] Gateway agent security and API tests added to CI.
-- [ ] Latest standalone portal source commit confirmed live on Render.
-- [ ] Latest TIKORA source commit confirmed live on Render and Android delivery workflow passed.
-- [ ] Real authenticated browser SSO round-trip verified on the live domains.
-- [ ] Gateway enrollment, remote agent relay, device discovery and per-workspace storage/RLS implemented.
+- [x] Authenticated Network API deployed with `verify_jwt=true`, server-side Auth verification and explicit CORS origins.
+- [x] Additive migration 223 applied to the existing TIKORA Supabase project and reconciled to version `20261227230011`.
+- [x] Seven Network foundation tables created with RLS and least-privilege grants.
+- [x] Workspace creation RPC creates an owner membership and audit event in one transaction.
+- [x] Authenticated API routes for workspace list/create and workspace-scoped gateway/device registry reads.
+- [x] Live SQL smoke tests for owner creation/read, audit event creation and non-member workspace isolation; test transactions rolled back.
+- [x] Supabase security advisor completed with no Network-specific findings.
+- [x] Local read-only gateway agent and explicit portal connection implemented; standalone CI passed on commit `38a4cab`.
+- [x] TIKORA Android delivery passed on source commit `ea818b09a87913b5fdb0969b04e268859d5b0071`.
+- [ ] Latest standalone portal source commit confirmed live on Render. The Render service still reports an older deployed commit and is not starting a new deploy after Git pushes, despite auto-deploy being enabled.
+- [ ] Latest TIKORA frontend source commit confirmed live on Render.
+- [ ] Full live authenticated browser SSO round-trip verified on the production domains.
+- [ ] Secure gateway enrollment, pairing, agent credential rotation/revocation and remote relay.
+- [ ] Device inventory and telemetry ingestion from a paired gateway.
 - [ ] Vendor/OS-specific network control adapters, approval/audit flow and rollback tested on real supported hardware.
 
-The final four items require a live authenticated user session and/or a device/router the owner controls. Until those gates pass, the portal remains a secure integration foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
-
-
-## Standalone workspace access
-
-The standalone overview now exposes the same Network workspace API used by the integrated TIKORA page. Open the standalone portal from **TIKORA → Network → Open standalone** while signed in. The portal validates the opener origin, the Supabase session and the Network API identity, then keeps the short-lived access token in page memory only. Workspace creation, workspace listing, and read-only gateway/device inventory use the existing Network API; no second Network account is created and no token is stored in local or session storage.
-
-Directly opening the standalone URL without the authenticated TIKORA handoff intentionally leaves workspace controls disabled. Empty gateway/device inventory is expected until a gateway has been securely enrolled; the UI does not fabricate devices or live throughput.
+The final items require the Render/GitHub deployment connection, a real authenticated browser session, and/or a device/router the owner controls. Until those gates pass, Tikora Network is an authenticated workspace foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
