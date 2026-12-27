@@ -6,7 +6,7 @@ import { discoverInterfaces, getCapabilities } from "./discovery.mjs";
 
 const PORT = Number(process.env.TIKORA_NETWORK_AGENT_PORT || 47831);
 const ALLOWED_ORIGINS = new Set([
-  "https://tikora-main.onrender.com",
+  "https://tikora-frontend-v2-tgs5.onrender.com",
   "https://tikora-network.onrender.com",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
