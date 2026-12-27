@@ -26,11 +26,12 @@ Open `index.html` in a modern browser. No build step or third-party runtime depe
 
 ## Deployment
 
-Render Static Site:
+GitHub Pages (free static hosting):
 - Repository: `ravaunrichards/Tikora_Network`
 - Branch: `main`
-- Build command: `mkdir -p dist && cp index.html dist/index.html`
-- Publish directory: `dist`
+- Workflow: `.github/workflows/pages.yml`
+- Output directory: `dist`
+- One-time owner action: open Settings → Pages and select **GitHub Actions** as the build and deployment source. The workflow then deploys automatically on pushes to `main`.
 
 ## Security principles
 
