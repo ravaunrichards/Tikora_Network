@@ -40,6 +40,26 @@
 <div class="content">
 <section class="page active" id="page-overview">
  <div class="heading"><div><div class="eyebrow">Unified network intelligence</div><h1>Network overview</h1><p>Your wired and wireless environment, in one command center.</p></div><div class="range"><button class="selected">Live</button><button>24H</button><button>7D</button></div></div>
+
+ <section class="card" id="networkWorkspacePanel" aria-labelledby="networkWorkspaceHeading" style="margin:16px 0">
+  <div class="card-head"><div><h2 id="networkWorkspaceHeading">Network workspaces</h2><p>Private workspaces linked to your existing TIKORA identity.</p></div><span class="pill warn" id="networkWorkspaceStatus">Open from TIKORA</span></div>
+  <div class="card-body">
+   <p id="networkWorkspaceMessage" class="empty" role="status" aria-live="polite">Open Tikora Network from the Network feature inside TIKORA to securely use your existing account. No second Network login is required.</p>
+   <form id="networkWorkspaceForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
+    <label for="networkWorkspaceName" class="section-label">Create workspace</label>
+    <input id="networkWorkspaceName" type="text" minlength="3" maxlength="80" placeholder="e.g. Home Network" autocomplete="off" style="min-width:180px;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)" disabled>
+    <button id="networkWorkspaceCreate" class="btn primary" type="submit" disabled>Create workspace</button>
+    <button id="networkWorkspaceRefresh" class="btn" type="button" disabled>Refresh</button>
+   </form>
+   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">
+    <div><label for="networkWorkspaceSelect" class="section-label">Your workspaces</label><select id="networkWorkspaceSelect" disabled style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)"><option value="">TIKORA sign-in required</option></select></div>
+    <div><div class="section-label">Selected workspace inventory</div><div id="networkWorkspaceInventory" class="empty">No workspace selected.</div></div>
+   </div>
+   <div id="networkWorkspaceGatewayList" class="health-list" style="margin-top:12px"></div>
+   <div id="networkWorkspaceDeviceList" class="health-list" style="margin-top:8px"></div>
+   <small style="display:block;color:var(--muted);margin-top:12px">Gateway and device records are server-managed. An empty inventory means no real gateway has been enrolled; the virtual topology remains illustrative until a compatible gateway is connected.</small>
+  </div>
+ </section>
  <div class="grid metrics">
   <article class="card metric"><div class="metric-top">Network status <span class="metric-icon">◈</span></div><div class="metric-value" style="font-size:23px">Ready to connect</div><div class="metric-foot"><span class="up">●</span> Dashboard operational · gateway not paired</div></article>
   <article class="card metric"><div class="metric-top">Connected devices <span class="metric-icon">▦</span></div><div class="metric-value" id="deviceCount">0</div><div class="metric-foot">Awaiting gateway discovery</div></article>
@@ -158,6 +178,238 @@ function setSharedSessionStatus(title, detail, connected=false) {
   const dot = document.getElementById('networkSessionDot');
   if (dot) dot.style.background = connected ? '#53d6a0' : '#f1bd69';
 }
+
+const NETWORK_API_ALLOWED_ROUTES = new Set(['/v1/workspaces']);
+let networkWorkspaceRows = [];
+let selectedNetworkWorkspaceId = '';
+let networkWorkspaceBusy = false;
+
+function setNetworkWorkspaceStatus(label, message, connected=false) {
+  const status = document.getElementById('networkWorkspaceStatus');
+  const detail = document.getElementById('networkWorkspaceMessage');
+  if (status) {
+    status.textContent = label;
+    status.className = connected ? 'pill' : 'pill warn';
+  }
+  if (detail) detail.textContent = message;
+  const enabled = Boolean(sharedTikoraSession && sharedTikoraSession.expiresAt > Date.now() && sharedTikoraSession.networkApiConnected && !networkWorkspaceBusy);
+  for (const id of ['networkWorkspaceName','networkWorkspaceCreate','networkWorkspaceRefresh','networkWorkspaceSelect']) {
+    const control = document.getElementById(id);
+    if (control) control.disabled = !enabled;
+  }
+}
+
+function isAllowedNetworkApiRoute(path, method) {
+  if (path === '/v1/workspaces') return method === 'GET' || method === 'POST';
+  return method === 'GET' && /^\/v1\/workspaces\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(gateways|devices)$/i.test(path);
+}
+
+async function requestNetworkApi(path, options={}) {
+  const session = sharedTikoraSession;
+  const method = options.method || 'GET';
+  if (!isAllowedNetworkApiRoute(path, method)) throw new Error('Unsupported Network API operation.');
+  if (!session || session.expiresAt <= Date.now()) throw new Error('Your shared TIKORA session is missing or expired. Reopen Tikora Network from TIKORA.');
+  if (!session.networkApiConnected) throw new Error('The authenticated Network API is unavailable. Reopen Tikora Network from TIKORA to verify your account.');
+  const headers = {
+    apikey: session.publishableKey,
+    Authorization: 'Bearer ' + session.accessToken,
+    Accept: 'application/json'
+  };
+  const request = {
+    method,
+    mode: 'cors',
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    headers,
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined
+  };
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    request.body = JSON.stringify(options.body);
+  }
+  const response = await fetch(session.supabaseUrl + '/functions/v1/tikora-network-api' + path, request);
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) {
+      session.networkApiConnected = false;
+      throw new Error('Your TIKORA session expired or was revoked. Reopen the Network feature from TIKORA.');
+    }
+    if (response.status === 409) throw new Error('A workspace with that name already exists.');
+    if (response.status === 400) throw new Error('Workspace details are invalid. Use a name between 3 and 80 characters.');
+    throw new Error('Tikora Network API request failed (' + response.status + ').');
+  }
+  return payload;
+}
+
+function replaceWithMessage(container, message) {
+  container.replaceChildren();
+  const p = document.createElement('p');
+  p.className = 'empty';
+  p.textContent = message;
+  container.appendChild(p);
+}
+
+function renderNetworkWorkspaceOptions() {
+  const select = document.getElementById('networkWorkspaceSelect');
+  select.replaceChildren();
+  if (networkWorkspaceRows.length === 0) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'No workspaces yet';
+    select.appendChild(option);
+    selectedNetworkWorkspaceId = '';
+    return;
+  }
+  for (const workspace of networkWorkspaceRows) {
+    const option = document.createElement('option');
+    option.value = workspace.id;
+    option.textContent = workspace.name;
+    select.appendChild(option);
+  }
+  if (!networkWorkspaceRows.some(item => item.id === selectedNetworkWorkspaceId)) {
+    selectedNetworkWorkspaceId = networkWorkspaceRows[0].id;
+  }
+  select.value = selectedNetworkWorkspaceId;
+}
+
+function renderWorkspaceInventoryList(container, rows, kind) {
+  container.replaceChildren();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    replaceWithMessage(container, kind === 'gateway'
+      ? 'No enrolled gateways. Local computer discovery does not enroll a router or modem.'
+      : 'No devices have been reported by an enrolled gateway.');
+    return;
+  }
+  for (const item of rows) {
+    const row = document.createElement('div');
+    row.className = 'health-row';
+    const description = document.createElement('div');
+    description.className = 'health-name';
+    const icon = document.createElement('span');
+    icon.className = 'health-icon';
+    icon.textContent = kind === 'gateway' ? '◈' : '▦';
+    const text = document.createElement('div');
+    const name = document.createElement('b');
+    name.textContent = String(kind === 'gateway' ? item.name || 'Gateway' : item.name || item.hostname || 'Device');
+    const detail = document.createElement('small');
+    detail.textContent = kind === 'gateway'
+      ? [item.operating_system, item.agent_version].filter(Boolean).join(' · ') || 'Hardware details unavailable'
+      : [item.hostname, item.ipv4, item.connection_type].filter(Boolean).join(' · ') || 'Connection details unavailable';
+    text.append(name, detail);
+    description.append(icon, text);
+    const badge = document.createElement('span');
+    badge.className = 'pill' + ((item.status === 'active' || item.is_online === true) ? '' : ' warn');
+    badge.textContent = kind === 'gateway' ? String(item.status || 'unknown') : (item.is_online ? 'Online' : 'Offline');
+    row.append(description, badge);
+    container.appendChild(row);
+  }
+}
+
+async function refreshSelectedNetworkWorkspace() {
+  const inventory = document.getElementById('networkWorkspaceInventory');
+  const gatewaysList = document.getElementById('networkWorkspaceGatewayList');
+  const devicesList = document.getElementById('networkWorkspaceDeviceList');
+  if (!selectedNetworkWorkspaceId) {
+    replaceWithMessage(inventory, 'Create or select a workspace to view its inventory.');
+    gatewaysList.replaceChildren();
+    devicesList.replaceChildren();
+    return;
+  }
+  replaceWithMessage(inventory, 'Loading gateway and device inventory…');
+  try {
+    const workspaceId = encodeURIComponent(selectedNetworkWorkspaceId);
+    const [gatewayPayload, devicePayload] = await Promise.all([
+      requestNetworkApi('/v1/workspaces/' + workspaceId + '/gateways'),
+      requestNetworkApi('/v1/workspaces/' + workspaceId + '/devices')
+    ]);
+    const gateways = Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways : [];
+    const devices = Array.isArray(devicePayload?.devices) ? devicePayload.devices : [];
+    const summary = document.createElement('p');
+    summary.textContent = gateways.length + ' gateway(s) · ' + devices.length + ' device(s)';
+    inventory.replaceChildren(summary);
+    renderWorkspaceInventoryList(gatewaysList, gateways, 'gateway');
+    renderWorkspaceInventoryList(devicesList, devices, 'device');
+  } catch (error) {
+    replaceWithMessage(inventory, error instanceof Error ? error.message : 'Inventory is unavailable.');
+    gatewaysList.replaceChildren();
+    devicesList.replaceChildren();
+  }
+}
+
+async function refreshNetworkWorkspaces() {
+  if (networkWorkspaceBusy) return;
+  if (!sharedTikoraSession || sharedTikoraSession.expiresAt <= Date.now()) {
+    networkWorkspaceRows = [];
+    selectedNetworkWorkspaceId = '';
+    renderNetworkWorkspaceOptions();
+    setNetworkWorkspaceStatus('TIKORA sign-in required', 'Open Tikora Network from the signed-in TIKORA application to load private workspaces.');
+    replaceWithMessage(document.getElementById('networkWorkspaceInventory'), 'Sign in through TIKORA to use workspaces.');
+    return;
+  }
+  if (!sharedTikoraSession.networkApiConnected) {
+    setNetworkWorkspaceStatus('Network API unavailable', 'Your TIKORA account is verified, but the Network API did not verify the same user identity.');
+    return;
+  }
+  networkWorkspaceBusy = true;
+  setNetworkWorkspaceStatus('Loading…', 'Loading workspaces associated with your authenticated TIKORA account.');
+  try {
+    const payload = await requestNetworkApi('/v1/workspaces');
+    networkWorkspaceRows = Array.isArray(payload?.workspaces) ? payload.workspaces : [];
+    renderNetworkWorkspaceOptions();
+    setNetworkWorkspaceStatus('TIKORA workspace service connected', networkWorkspaceRows.length + ' private workspace(s) found. Gateway and device records are server-managed.', true);
+    await refreshSelectedNetworkWorkspace();
+  } catch (error) {
+    setNetworkWorkspaceStatus('Workspace service unavailable', error instanceof Error ? error.message : 'Could not load workspaces.');
+  } finally {
+    networkWorkspaceBusy = false;
+    setNetworkWorkspaceStatus(
+      sharedTikoraSession?.networkApiConnected ? 'TIKORA workspace service connected' : 'TIKORA session requires reconnect',
+      document.getElementById('networkWorkspaceMessage').textContent,
+      Boolean(sharedTikoraSession?.networkApiConnected)
+    );
+  }
+}
+
+async function createNetworkWorkspace(event) {
+  event.preventDefault();
+  const input = document.getElementById('networkWorkspaceName');
+  const name = input.value.trim();
+  if (name.length < 3 || name.length > 80) {
+    setNetworkWorkspaceStatus('Invalid workspace name', 'Workspace names must contain between 3 and 80 characters.');
+    return;
+  }
+  if (networkWorkspaceBusy) return;
+  networkWorkspaceBusy = true;
+  setNetworkWorkspaceStatus('Creating…', 'Creating a private workspace under your TIKORA identity.');
+  try {
+    const payload = await requestNetworkApi('/v1/workspaces', { method: 'POST', body: { name } });
+    const workspace = payload?.workspace;
+    if (!workspace || typeof workspace.id !== 'string') throw new Error('The workspace creation response could not be verified.');
+    input.value = '';
+    networkWorkspaceRows = [...networkWorkspaceRows.filter(item => item.id !== workspace.id), workspace];
+    selectedNetworkWorkspaceId = workspace.id;
+    renderNetworkWorkspaceOptions();
+    setNetworkWorkspaceStatus('Workspace created', 'Private workspace created successfully. No gateway has been enrolled yet.', true);
+    await refreshSelectedNetworkWorkspace();
+  } catch (error) {
+    setNetworkWorkspaceStatus('Workspace creation failed', error instanceof Error ? error.message : 'Could not create the workspace.');
+  } finally {
+    networkWorkspaceBusy = false;
+    setNetworkWorkspaceStatus(
+      sharedTikoraSession?.networkApiConnected ? 'TIKORA workspace service connected' : 'TIKORA session requires reconnect',
+      document.getElementById('networkWorkspaceMessage').textContent,
+      Boolean(sharedTikoraSession?.networkApiConnected)
+    );
+  }
+}
+
+document.getElementById('networkWorkspaceForm').addEventListener('submit', createNetworkWorkspace);
+document.getElementById('networkWorkspaceRefresh').addEventListener('click', refreshNetworkWorkspaces);
+document.getElementById('networkWorkspaceSelect').addEventListener('change', event => {
+  selectedNetworkWorkspaceId = event.target.value;
+  void refreshSelectedNetworkWorkspace();
+});
 
 const LOCAL_AGENT_BASE = 'http://127.0.0.1:47831';
 const LOCAL_AGENT_ROUTES = new Set(['/health', '/api/v1/capabilities', '/api/v1/interfaces', '/api/v1/telemetry']);
@@ -406,6 +658,7 @@ window.addEventListener('message', async event => {
       userId: user.id,
       networkApiConnected
     };
+    void refreshNetworkWorkspaces();
     setSharedSessionStatus(
       networkApiConnected ? 'TIKORA account + Network API connected' : 'TIKORA account connected',
       networkApiConnected

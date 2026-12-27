@@ -63,3 +63,10 @@ Open the standalone portal using **Open standalone** from the signed-in TIKORA N
 - [ ] Vendor/OS-specific network control adapters, approval/audit flow and rollback tested on real supported hardware.
 
 The final four items require a live authenticated user session and/or a device/router the owner controls. Until those gates pass, the portal remains a secure integration foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
+
+
+## Standalone workspace access
+
+The standalone overview now exposes the same Network workspace API used by the integrated TIKORA page. Open the standalone portal from **TIKORA → Network → Open standalone** while signed in. The portal validates the opener origin, the Supabase session and the Network API identity, then keeps the short-lived access token in page memory only. Workspace creation, workspace listing, and read-only gateway/device inventory use the existing Network API; no second Network account is created and no token is stored in local or session storage.
+
+Directly opening the standalone URL without the authenticated TIKORA handoff intentionally leaves workspace controls disabled. Empty gateway/device inventory is expected until a gateway has been securely enrolled; the UI does not fabricate devices or live throughput.
