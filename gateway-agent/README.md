@@ -1,6 +1,6 @@
 # Tikora Network Gateway Agent
 
-The first agent milestone is intentionally **read-only**. It inventories network interfaces on the machine where it runs and exposes a small loopback-only HTTP API for local development.
+The local Gateway Agent HTTP interface is intentionally **read-only**. A separate opt-in cloud client supports one-time Ed25519 gateway enrollment, signed heartbeat and host-telemetry uploads. Cloud pairing does not add router-control or network-configuration privileges.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ The interface response contains operating-system interface names, IP addresses, 
 - Sends no router credentials, Supabase secrets or TIKORA access tokens.
 - Does not scan other devices, capture packets, change routes, enable hotspots, modify firewall rules, or write network configuration.
 
-This is a discovery foundation, not a router control plane. Device discovery, telemetry, pairing and configuration adapters remain separate gated phases. Any future write operation must include a validated preview, explicit user confirmation, idempotency protection, audit logging and a rollback strategy.
+This local interface is a host-discovery foundation, not a router control plane. The cloud pairing and host-telemetry paths are implemented separately; LAN-device discovery and router configuration remain unavailable. Any future write operation must include a validated preview, explicit user confirmation, idempotency protection, audit logging and a rollback strategy.
 
 ## Connect the local read-only agent to the portal
 
@@ -50,7 +50,7 @@ npm start
 
 Open Tikora Network, choose **Gateway & integrations**, then choose **Connect this computer**. Your browser connects only to `http://127.0.0.1:47831` and requests the read-only health, capability, interface and telemetry endpoints. Modern browsers can ask for Loopback network permission on the first connection; allow it for the Tikora Network site. If it was previously blocked, re-enable Loopback network access in that site's browser permissions and reconnect. The portal does not send your TIKORA access token or Supabase key to the agent and keeps the returned details in page memory only.
 
-This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Remote hardware management remains unavailable until a separately secured gateway control plane and supported hardware adapters are implemented and tested.
+This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Cloud pairing below registers this computer as a read-only gateway; it does not turn the computer into a router-management appliance.
 
 
 ## Secure cloud pairing (read-only gateway)
@@ -88,4 +88,4 @@ Each request is signed with the paired Ed25519 identity, a timestamp and a fresh
 
 ### Current hardware boundary
 
-The paired gateway foundation records gateway identity, heartbeat, host telemetry and a server-managed device inventory. It does not yet discover all clients behind a router or expose WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS or routing mutations. Real router adapters and configuration-job preview/approval/rollback remain separate release gates.
+The paired gateway foundation records the gateway identity, heartbeat and host telemetry. The database also has a server-managed device registry, but this agent does not populate LAN-device inventory. Telemetry currently covers host uptime, load and memory; Linux can additionally report cumulative local-interface counters from `/proc/net/dev`. Windows and macOS do not provide those per-interface counters through this release. The agent does not discover all clients behind a router or expose WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS or routing mutations. Real router adapters and configuration-job preview/approval/rollback remain separate release gates.
