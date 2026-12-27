@@ -1,12 +1,12 @@
 # Tikora Network
 
-Premium, balanced wired + wireless network operations platform. Standalone web application with a planned first-party integration inside TIKORA.
+Premium, balanced wired + wireless network operations platform. Standalone web application with an implemented first-party full-page feature inside TIKORA.
 
 ## Product boundary
 
 The web dashboard is a control plane and observability interface. Real network operations require a trusted local gateway agent and/or supported router, modem, switch, access point, OS networking API, or vendor API. A browser-only website cannot turn itself into a modem, router, hotspot, repeater, Ethernet switch, or radio transmitter.
 
-The first milestone provides the premium dashboard, information architecture and a verified TIKORA session handoff for the standalone portal. Live telemetry, device discovery, configuration writes and gateway pairing are not yet connected.
+Current verified delivery: premium standalone dashboard; TIKORA full-page feature and shared Supabase Auth session; deployed authenticated read-only Network API v1; strict origin/source validation for the standalone SSO handoff; and a local Node.js gateway agent that reads host interface inventory and supported host telemetry. The cloud API does not yet enroll or proxy a local agent. The standalone dashboard must not be treated as a live router-management console: its overview metrics and topology are presentation placeholders until a gateway is enrolled and telemetry is connected. Router discovery, device inventory, configuration writes, Wi-Fi/hotspot control, switch/VLAN control, firewall/VPN management, audit-backed changes and backups are not implemented.
 
 ## Modules
 
@@ -48,17 +48,18 @@ Open the standalone portal using **Open standalone** from the signed-in TIKORA N
 - Pair local agents with short-lived one-time codes and rotate credentials.
 - Do not silently change firewall, WAN, DHCP, DNS, Wi-Fi or VLAN settings.
 
-## Planned delivery phases
+## Delivery status
 
-1. Repository and dashboard foundation.
-2. Shared TIKORA identity and secure API contract.
-3. Gateway agent and device discovery — read-only local interface discovery is now scaffolded in `gateway-agent/`; CI validation is running.
-4. Read-only telemetry and diagnostics.
-5. Controlled configuration operations.
-6. Wireless and Ethernet integrations.
-7. Security, VPN and automation.
-8. Network laboratory.
-9. Standalone production hardening.
-10. TIKORA full-page integration and end-to-end validation.
+- [x] Standalone repository and free Render static-site service created.
+- [x] TIKORA full-page feature route and shared sign-in gate integrated in source.
+- [x] Authenticated read-only Network API v1 deployed to the existing TIKORA Supabase project with `verify_jwt` enabled.
+- [x] Standalone SSO handoff verifies the same Supabase user and does not persist access tokens in URLs or browser storage.
+- [x] Local gateway agent scaffolded with loopback-only read-only endpoints, interface inventory and supported host telemetry.
+- [x] Gateway agent security and API tests added to CI.
+- [ ] Latest standalone portal source commit confirmed live on Render.
+- [ ] Latest TIKORA source commit confirmed live on Render and Android delivery workflow passed.
+- [ ] Real authenticated browser SSO round-trip verified on the live domains.
+- [ ] Gateway enrollment, remote agent relay, device discovery and per-workspace storage/RLS implemented.
+- [ ] Vendor/OS-specific network control adapters, approval/audit flow and rollback tested on real supported hardware.
 
-A phase is complete only after implementation and tests, not because a UI placeholder exists.
+The final four items require a live authenticated user session and/or a device/router the owner controls. Until those gates pass, the portal remains a secure integration foundation and read-only local agent—not a fully operational router-management product. No dashboard placeholder is evidence that a network setting was changed.
