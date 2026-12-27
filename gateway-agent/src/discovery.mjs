@@ -31,7 +31,7 @@ export function getCapabilities(platform = process.platform) {
     supportedAdapters: ["read-only-os-interface-inventory"],
     limitations: [
       "No router, modem, switch, Wi-Fi or firewall settings are changed.",
-      "Connected-device discovery, packet inspection and real-time throughput-rate calculations are not enabled in this phase.",
+      "Connected-device discovery and packet inspection are not enabled in this phase. Throughput rates are estimates derived from operating-system counters, not packet capture.",
       "Hardware-specific operations require a separately reviewed adapter and explicit authorization."
     ]
   };
