@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { discoverInterfaces, getCapabilities } from "./discovery.mjs";
+import { collectReadOnlyTelemetry } from "./telemetry.mjs";
 
 const PORT = Number(process.env.TIKORA_NETWORK_AGENT_PORT || 47831);
 const ALLOWED_ORIGINS = new Set([
@@ -49,6 +50,9 @@ export function createAgentServer() {
     }
     if (url.pathname === "/api/v1/capabilities") {
       return sendJson(res, 200, getCapabilities(), origin);
+    }
+    if (url.pathname === "/api/v1/telemetry") {
+      return sendJson(res, 200, collectReadOnlyTelemetry(), origin);
     }
     if (url.pathname === "/api/v1/interfaces") {
       return sendJson(res, 200, {
