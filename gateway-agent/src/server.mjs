@@ -4,6 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { discoverInterfaces, getCapabilities } from "./discovery.mjs";
 import { createTelemetrySampler } from "./telemetry.mjs";
+import { defaultIdentityPath } from "./pairing.mjs";
+import { sendLocalTelemetry } from "./cloud-client.mjs";
+import { startTelemetrySyncLoop } from "./sync-loop.mjs";
 
 const PORT = Number(process.env.TIKORA_NETWORK_AGENT_PORT || 47831);
 const ALLOWED_ORIGINS = new Set([
@@ -14,6 +17,33 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const ALLOWED_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const sampleTelemetry = createTelemetrySampler();
+
+
+function getCloudSyncIntervalMs() {
+  const requested = Number(process.env.TIKORA_NETWORK_SYNC_INTERVAL_MS || 60_000);
+  if (!Number.isFinite(requested)) return 60_000;
+  return Math.min(15 * 60_000, Math.max(30_000, Math.floor(requested)));
+}
+
+function startOptionalCloudSync() {
+  if (process.env.TIKORA_NETWORK_CLOUD_SYNC !== "true") return null;
+  const intervalMs = getCloudSyncIntervalMs();
+  return startTelemetrySyncLoop({
+    intervalMs,
+    run: () => sendLocalTelemetry({
+      identityPath: defaultIdentityPath(),
+      collectTelemetry: async () => sampleTelemetry()
+    }),
+    onSuccess: result => {
+      console.log("Signed gateway heartbeat accepted; host telemetry " +
+        String(result?.telemetry?.status || "accepted") + ".");
+    },
+    onError: error => {
+      const message = error instanceof Error ? error.message : "unknown error";
+      console.error("Signed gateway telemetry sync failed: " + message);
+    }
+  });
+}
 
 function sendJson(res, status, body, origin) {
   const headers = {
@@ -68,8 +98,24 @@ export function createAgentServer() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const server = createAgentServer();
+  let stopCloudSync = null;
   server.listen(PORT, "127.0.0.1", () => {
     console.log(`Tikora Network Agent listening on http://127.0.0.1:${PORT}`);
     console.log("Read-only mode: no network configuration commands are available.");
+    if (process.env.TIKORA_NETWORK_CLOUD_SYNC === "true") {
+      const intervalMs = getCloudSyncIntervalMs();
+      stopCloudSync = startOptionalCloudSync();
+      console.log("Opt-in signed heartbeat and host telemetry sync enabled every " +
+        Math.round(intervalMs / 1000) + " seconds.");
+    } else {
+      console.log("Cloud telemetry sync is disabled.");
+    }
   });
+
+  const shutdown = () => {
+    if (stopCloudSync) stopCloudSync();
+    server.close(() => process.exit(0));
+  };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
