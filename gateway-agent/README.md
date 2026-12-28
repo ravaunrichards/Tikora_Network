@@ -52,7 +52,6 @@ Open Tikora Network, choose **Gateway & integrations**, then choose **Connect th
 
 This connection inventories the host computer's interfaces. It does **not** discover every device on the LAN, measure the router's WAN throughput, pair a modem/router, or change Wi-Fi, hotspot, firewall, routing or Ethernet settings. Cloud pairing below registers this computer as a read-only gateway; it does not turn the computer into a router-management appliance.
 
-
 ## Secure cloud pairing (read-only gateway)
 
 This optional gateway identity flow is separate from the loopback browser connector. It pairs the agent to a TIKORA Network workspace using a one-time 256-bit code and an Ed25519 key pair. The gateway service stores the public key and fingerprint; the private key remains on this computer in an owner-only file under `~/.config/tikora-network/gateway-identity.json` (mode 0600, parent directory mode 0700). Do not copy that identity file to another device or share it.
@@ -75,17 +74,26 @@ npm run pair
 
 The CLI sends the one-time code and public key to the server, signs the server challenge with the private Ed25519 key, and stores the identity only after the server confirms the gateway is active. The code is single-use and expires after five minutes. The CLI never accepts a Supabase service-role or secret key.
 
-### Explicit host telemetry sync
+### Continuous signed host telemetry
 
-Cloud sync is off by default. To send a one-time heartbeat and host telemetry snapshot:
+Cloud sync is off by default. To run the local agent with signed heartbeats and host snapshots every minute:
 
-```sh
-export TIKORA_NETWORK_CLOUD_SYNC=true
-npm run sync
+**PowerShell (Windows):**
+```powershell
+$env:TIKORA_NETWORK_CLOUD_SYNC = 'true'
+$env:TIKORA_NETWORK_SYNC_INTERVAL_MS = '60000'
+npm.cmd start
 ```
 
-Each request is signed with the paired Ed25519 identity, a timestamp and a fresh UUID nonce. The server rejects expired timestamps, invalid signatures, revoked gateways and replayed nonces. Only this computer's host telemetry is sent; the agent still has no LAN scan, packet capture, modem/router access or configuration-write capability.
+**Bash (Linux/macOS):**
+```sh
+TIKORA_NETWORK_CLOUD_SYNC=true TIKORA_NETWORK_SYNC_INTERVAL_MS=60000 npm start
+```
+
+The agent sends one heartbeat and telemetry snapshot immediately after it starts, then repeats at the configured interval. The interval is clamped to 30 seconds through 15 minutes. Sync requests are signed with the paired Ed25519 identity, a timestamp and a fresh UUID nonce. The server rejects expired timestamps, invalid signatures, revoked gateways and replayed nonces. Only local host telemetry is sent; the agent still has no LAN scan, packet capture, modem/router access or configuration-write capability.
+
+To send only one snapshot without starting the loop, set `TIKORA_NETWORK_CLOUD_SYNC=true` and run `npm run sync`.
 
 ### Current hardware boundary
 
-The paired gateway foundation records the gateway identity, heartbeat and host telemetry. The database also has a server-managed device registry, but this agent does not populate LAN-device inventory. Telemetry currently covers host uptime, load and memory; Linux can additionally report cumulative local-interface counters from `/proc/net/dev`. Windows and macOS do not provide those per-interface counters through this release. The agent does not discover all clients behind a router or expose WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS or routing mutations. Real router adapters and configuration-job preview/approval/rollback remain separate release gates.
+The paired gateway foundation records the gateway identity, heartbeat and host telemetry. The database also has a server-managed device registry, but this agent does not populate LAN-device inventory. Telemetry currently covers host uptime, load and memory; Linux can additionally report cumulative local-interface counters from `/proc/net/dev`. Windows and macOS do not provide those per-interface byte counters through this release. The agent does not discover all clients behind a router or expose WAN, Wi-Fi, hotspot, Ethernet, VLAN, firewall, DHCP, DNS or routing mutations. Real router adapters and configuration-job preview/approval/rollback remain separate release gates.
