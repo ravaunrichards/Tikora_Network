@@ -5,3 +5,4 @@ services:
     buildCommand: mkdir -p dist && cp index.html dist/index.html
     staticPublishPath: ./dist
     branch: main
+    autoDeployTrigger: checksPass
