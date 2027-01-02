@@ -18,6 +18,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js for release-readiness validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Block GitHub Pages publishing until this workspace is verified
+        run: node scripts/check-tikora-functional-standard.mjs --release-gate
       - name: Test dashboard and session handoff contracts
         run: node --test tests/*.test.mjs
       - name: Prepare static site
